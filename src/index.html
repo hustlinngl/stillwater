@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Stillwater</title>
+<meta name="claude:search" content="Stillwater is a fast, minimal sword action game on a flooded valley. You leap through masked figures standing on still water, and nothing you cut falls until you put the sword away. Quiet 3D scenes in mist, rain and red sun, a cinematic for every character, three bosses, fifteen waves. Mouse, keyboard, touch or gamepad.">
+<style>
+/*FONTS*/
+:root{--ink:#14171c;--red:#e02a2f;--fog:#d3dbdf}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--fog);color:var(--ink);font:500 17px/1.4 "Hanken Grotesk",-apple-system,"Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s}
+.ready canvas{opacity:1}
+#fx{cursor:crosshair}
+[hidden]{display:none!important}
+.screen{position:fixed;inset:0;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .5s,visibility .5s;display:flex;flex-direction:column;padding:max(36px,env(safe-area-inset-top)) max(6vw,24px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(6vw,24px,env(safe-area-inset-left))}
+.screen.on{visibility:visible;opacity:1}
+h1{font-weight:600;font-size:clamp(46px,9.6vw,168px);line-height:.9;letter-spacing:-.045em;margin-left:-.05em}
+h2{font-weight:600;font-size:clamp(40px,6vw,88px);line-height:1;letter-spacing:-.035em}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.screen.on button{pointer-events:auto}
+button:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-radius:2px}
+.go{font-size:clamp(22px,1.9vw,30px);font-weight:600;min-height:48px;position:relative}
+.go::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:currentColor;transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.go:hover::after{transform:scaleX(.35)}
+.row{display:flex;flex-wrap:wrap;gap:4px 30px;align-items:center}
+.row button:not(.go){min-height:44px;opacity:.72;transition:opacity .2s}
+.row button:not(.go):hover{opacity:1}
+.foot{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:22px 40px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 28px;font-size:16px}
+.keys div{display:flex;gap:9px}
+.keys dt{font-weight:600}.keys dd{opacity:.72}
+.stats{display:flex;flex-wrap:wrap;gap:18px 52px;margin:clamp(18px,3vh,34px) 0;font-size:16px}
+.stats span{opacity:.72}
+.stats b{display:block;font-weight:600;font-size:clamp(26px,2.8vw,44px);line-height:1.15;letter-spacing:-.02em}
+#pause{background:rgba(236,240,242,.86);justify-content:center;gap:26px}
+#lights{display:flex;flex-wrap:wrap;gap:4px 24px;max-width:720px;opacity:.72}
+#over,#dawn{justify-content:flex-end}
+#extras{background:rgba(236,240,242,.9);overflow:auto;touch-action:pan-y;gap:26px}
+#extras.on{pointer-events:auto}
+#reel{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 40px;width:100%;max-width:1100px}
+#reel button{font-size:21px;min-height:58px;border-bottom:1px solid rgba(20,23,28,.18);transition:padding .25s,border-color .25s}
+#reel button:hover{padding-left:10px;border-color:var(--ink)}
+#skip{position:fixed;right:max(28px,env(safe-area-inset-right));top:max(22px,env(safe-area-inset-top));min-height:44px;padding:0 6px;opacity:.6;z-index:3;transition:opacity .2s}
+#skip:hover{opacity:1}
+body.night #skip,body.night #over,body.night #title{color:#fff}
+#pauseBtn{position:fixed;top:calc(76px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:44px;height:44px}
+#pauseBtn::before{content:"";position:absolute;inset:14px 16px;border:solid currentColor;border-width:0 3px;opacity:.7}
+body.night #pauseBtn{color:#fff}
+#moonBtn{position:fixed;bottom:env(safe-area-inset-bottom);right:env(safe-area-inset-right);width:100px;height:100px}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#nogl{position:fixed;inset:auto 24px 24px;z-index:5}
+@media(hover:none){.desk{display:none!important}}
+@media(hover:hover){.touch{display:none!important}}
+@media(max-height:520px){h1{font-size:19vh}h2{font-size:15vh}.stats{margin:10px 0;gap:6px 34px}.stats b{font-size:22px}.screen{padding-top:20px;padding-bottom:20px}#pause,#extras{gap:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="fx"></canvas>
+<div id="safe"></div>
+<p id="nogl" hidden>Stillwater needs WebGL 2. Turn on hardware acceleration in your browser, then reload.</p>
+<button id="pauseBtn" class="touch" type="button" aria-label="Pause" hidden></button>
+<button id="moonBtn" class="touch" type="button" aria-label="Stop time" hidden></button>
+<button id="skip" type="button" hidden>Skip</button>
+
+<section class="screen on" id="title">
+  <h1>STILLWATER</h1>
+  <div class="foot">
+    <div class="row"><button class="go" data-go type="button">Begin</button><button id="resumeAct" type="button" hidden>Continue</button><button id="scenes" type="button">Scenes</button></div>
+    <dl class="keys desk">
+      <div><dt>Click</dt><dd>leap and cut</dd></div>
+      <div><dt>Hold E</dt><dd>sheathe</dd></div>
+      <div><dt>Q</dt><dd>stop time</dd></div>
+    </dl>
+    <dl class="keys touch">
+      <div><dt>Tap</dt><dd>leap and cut</dd></div>
+      <div><dt>Hold</dt><dd>sheathe</dd></div>
+    </dl>
+  </div>
+</section>
+<section class="screen" id="pause">
+  <h2>Paused</h2>
+  <div id="lights"></div>
+  <div class="row">
+    <button class="go" data-go type="button">Resume</button>
+    <button id="restart" type="button">Restart</button>
+    <button id="sound" type="button">Sound: on</button>
+    <button id="music" type="button">Music: on</button>
+    <button id="cuts" type="button">Scenes: on</button>
+  </div>
+</section>
+<section class="screen" id="over">
+  <h2 id="oTitle">Drowned</h2>
+  <div class="stats">
+    <div><b id="oScore">0</b><span>Score</span></div>
+    <div><b id="oBest">0</b><span>Best</span></div>
+    <div><b id="oCuts">0</b><span>Most cuts held</span></div>
+    <div><b id="oWave">1</b><span>Wave</span></div>
+  </div>
+  <div class="row"><button class="go" data-go type="button">Try again</button><button id="fromAct" type="button" hidden>Retry</button></div>
+</section>
+<section class="screen" id="dawn">
+  <h2>Morning</h2>
+  <div class="stats">
+    <div><b id="dScore">0</b><span>Score</span></div>
+    <div><b id="dCuts">0</b><span>Most cuts held</span></div>
+  </div>
+  <div class="row"><button class="go" data-go type="button">Keep going</button></div>
+</section>
+<section class="screen" id="extras">
+  <h2>Scenes</h2>
+  <div id="reel"></div>
+  <div class="row"><button class="go" id="back" type="button">Back</button></div>
+</section>
+<script>
+/*CODE*/
+</script>
+</body>
+</html>
