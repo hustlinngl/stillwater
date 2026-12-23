@@ -13,14 +13,6 @@ function goldRing(x, y, r) {
   o.r = r;
   o.t = 0;
 }
-function light(x, y, i, r, k) {
-  const o = LT[(ltI = (ltI + 1) % LT.length)];
-  o.x = x;
-  o.y = y;
-  o.i = i;
-  o.r = r;
-  o.k = k;
-}
 function part(k, x, y, z, vx, vy, vz, m, s) {
   const o = PT[(ptI = (ptI + 1) % PT.length)];
   o.on = true;
@@ -39,17 +31,7 @@ function splash(x, y, n, f) {
   for (let i = 0; i < n; i++) {
     const a = rnd(0, TAU),
       v = rnd(0.2, 1) * f;
-    part(
-      0,
-      x,
-      y,
-      2,
-      Math.cos(a) * v,
-      Math.sin(a) * v * 0.6,
-      rnd(0.5, 1.2) * f,
-      rnd(0.35, 0.8),
-      rnd(1.4, 3.2),
-    );
+    part(0, x, y, 2, Math.cos(a) * v, Math.sin(a) * v * 0.6, rnd(0.5, 1.2) * f, rnd(0.35, 0.8), rnd(1.4, 3.2));
   }
 }
 function petals(x, y, n, ang) {
@@ -57,17 +39,7 @@ function petals(x, y, n, ang) {
     const s = i & 1 ? 1 : -1,
       a = ang + (s > 0 ? 0 : Math.PI) + rnd(-0.7, 0.7),
       v = rnd(70, 380);
-    part(
-      1,
-      x,
-      y,
-      rnd(20, 55),
-      Math.cos(a) * v,
-      Math.sin(a) * v * 0.7,
-      rnd(20, 230),
-      rnd(0.7, 1.6),
-      rnd(3, 6.5),
-    );
+    part(1, x, y, rnd(20, 55), Math.cos(a) * v, Math.sin(a) * v * 0.7, rnd(20, 230), rnd(0.7, 1.6), rnd(3, 6.5));
   }
 }
 function sparks(x, y, z, n, ang) {
@@ -77,7 +49,8 @@ function sparks(x, y, z, n, ang) {
     part(2, x, y, z, Math.cos(a) * v, Math.sin(a) * v, rnd(-60, 160), rnd(0.12, 0.3), rnd(1.4, 2.8));
   }
 }
-function text(x, y, s, f, c, m) {
+// dy: a fixed step on screen, so stacked lines never collide at any size
+function text(x, y, s, f, c, m, dy = 0) {
   const o = TX[(txI = (txI + 1) % TX.length)];
   o.on = true;
   o.x = x;
@@ -87,6 +60,7 @@ function text(x, y, s, f, c, m) {
   o.c = c;
   o.t = 0;
   o.m = m;
+  o.dy = dy;
 }
 function kick(dx, dy, p) {
   cam.vx += dx * p * calmMotion;
@@ -101,12 +75,10 @@ const hitstop = (t) => {
 
 /* ───────────── flow ───────────── */
 function clearPools() {
-  for (const a of [E, AR, RG, PT, CO, LN, TX, EC, LAN, HZ])
-    for (let i = 0; i < a.length; i++) a[i].on = false;
+  for (const a of [E, AR, RG, PT, CO, LN, TX, EC, LAN, HZ]) for (let i = 0; i < a.length; i++) a[i].on = false;
   for (let i = 0; i < NR; i++) RP[i].w = 0;
   for (const o of GR) o.t = 9;
   for (const p of LOTUS) p.cd = p.dip = 0;
-  for (let i = 0; i < LT.length; i++) LT[i].i = 0;
 }
 function reset(from) {
   // from: a checkpoint taken at the start of an act
@@ -121,7 +93,6 @@ function reset(from) {
   P.vx = P.vy = 0;
   P.ax = 1;
   P.ay = 0;
-  P.face = 1;
   P.max = P.hp = 4;
   P.inv = 1;
   P.cool = 0;
@@ -133,7 +104,6 @@ function reset(from) {
   P.land = 9;
   P.lotus = P.gold = 0;
   P.bloom = false;
-  P.walk = 0;
   P.after = 0;
   P.dead = false;
   P.recoil = 0;
@@ -149,12 +119,11 @@ function reset(from) {
   stop = 0;
   slow = 1;
   hurtFx = 0;
-  white = 0;
   overT = 0;
   tCut = tSh = false;
   boss = null;
   healN = 0;
-  hush = ink = bars = omen = still = 0;
+  hush = ink = omen = 0;
   slice = -1;
   snapReq = false;
   hatT = 0;
@@ -188,7 +157,7 @@ function toWave() {
   };
   const id = won ? null : { 1: 'ronin', 2: 'archer', 3: 'oni', 4: 'monk', 5: 'ferryIn', 6: 'warden', 10: 'tideIn', 15: 'emperorIn' }[next];
   if (!id) go();
-  else if (next === 1) playScene('opening', () => playScene('ronin', go));
+  else if (next === 1) playScene('opening', () => (skipped ? go() : playScene('ronin', go)));
   else playScene(id, go);
 }
 function nextWave() {
@@ -291,17 +260,13 @@ function spawnOne(ty) {
   e.x = x;
   e.y = y;
   e.vx = e.vy = 0;
-  e.hp =
-    ty === 4
-      ? T.hp + (wave / 5 - 1) * 5
-      : T.hp + (wave > 7 ? Math.floor(((wave - 4) / 4) * rnd(0.4, 1)) : 0);
+  e.hp = ty === 4 ? T.hp + (wave / 5 - 1) * 5 : T.hp + (wave > 7 ? Math.floor(((wave - 4) / 4) * rnd(0.4, 1)) : 0);
   e.cuts = 0;
   e.st = RISE;
   e.t = 0;
   e.cd = rnd(0.3, 1);
   e.ax = 1;
   e.ay = 0;
-  e.face = x < P.x ? 1 : -1;
   e.ph = rnd(0, TAU);
   e.ang = 0;
   e.id = -1;
@@ -356,8 +321,10 @@ function offerBoons() {
   phT = 0;
   const narrow = VW < 1000,
     lift = narrow ? 170 : 0,
-    cx = clamp(P.x, -AW + 400, AW - 400),
-    cy = P.y - 210 > -AH + 70 + lift ? P.y - 210 : P.y + 225 + lift * 0.5;
+    edge = narrow ? 230 : 400, // keep all three on screen, even at the side of the lake
+    cx = clamp(P.x, -AW + edge, AW - edge),
+    above = P.y - 210 > -AH + 70 + lift,
+    cy = above ? P.y - 210 : P.y + 225;
   let a = -1,
     b = -1;
   for (let i = 0; i < 3; i++) {
@@ -371,7 +338,7 @@ function offerBoons() {
     const L = LAN[i];
     L.on = true;
     L.x = cx + (i - 1) * (narrow ? 186 : 330);
-    L.y = cy - (i === 1 ? lift : 0);
+    L.y = cy + (i === 1 ? (above ? -lift : lift) : 0); // on a narrow screen the middle one steps away from you
     L.b = k;
     L.t = -i * 0.12;
     L.taken = false;
@@ -387,10 +354,9 @@ function takeBoon(L) {
   }
   S.boon();
   hitstop(0.09);
-  light(L.x, L.y, 1.3, 360, 2);
   petals(L.x, L.y - 20, 34, rnd(0, TAU));
   ripple(L.x, L.y, 2);
-  text(L.x, L.y - 96, BOONS[L.b][0], F34, HOT, 1.4);
+  text(L.x, L.y - 96, BOONS[L.b][0], F34, TXT, 1.4);
   for (let i = 0; i < 3; i++) if (LAN[i] !== L) LAN[i].taken = true;
   for (let i = 0; i < 3; i++) LAN[i].t = 0;
   phase = 'go';
@@ -403,8 +369,7 @@ function sweep(x0, y0, x1, y1, ang, id, gold) {
   const wd = 26 * (1 + 0.4 * bn[2]) * (gold ? 1.35 : 1);
   for (let i = 0; i < E.length; i++) {
     const e = E[i];
-    if (!e.on || e.id === id || e.st === DOOM || e.st === UNDER || (e.st === RISE && e.t < 0.3))
-      continue;
+    if (!e.on || e.id === id || e.st === DOOM || e.st === UNDER || (e.st === RISE && e.t < 0.3)) continue;
     const r = TY[e.ty].r + wd;
     if (segD2(e.x, e.y, x0, y0, x1, y1) > r * r) continue;
     e.id = id;
@@ -431,7 +396,7 @@ function wound(e, ang, gold) {
     sparks(e.x + Math.cos(e.g) * 24, e.y + Math.sin(e.g) * 24, 44, 14, e.g);
     hitstop(0.05);
     shake(0.2);
-    text(e.x, e.y - 112, 'Guarded', F28, MOON, 0.7);
+    text(e.x, e.y - 112, 'Guarded', F28, TXT, 0.7);
     return false;
   }
   const k = TY[e.ty].s,
@@ -455,7 +420,6 @@ function wound(e, ang, gold) {
     s = Math.sin(ang);
   sparks(e.x, e.y, 44 * k, 11, ang);
   petals(e.x, e.y - 10, 3, ang);
-  light(e.x, e.y, 0.75, 170, 5);
   ripple(e.x, e.y, 0.95);
   if (e.ty !== 4) {
     e.vx += c * 150;
@@ -493,13 +457,13 @@ function hurt(dx, dy, air) {
     S.clang();
     S.slam();
     ripple(P.x, P.y, 2.2);
-    text(P.x, P.y - 96, 'Steady', F28, MOON, 0.9);
+    text(P.x, P.y - 96, 'Steady', F28, TXT, 0.9);
     hitstop(0.07);
     shake(0.3);
     pushBack(260);
     return;
   }
-    const midair = P.dash >= 0;
+  const midair = P.dash >= 0;
   P.hp--;
   P.inv = 1.5;
   P.blink = 1.4;
@@ -523,7 +487,7 @@ function hurt(dx, dy, air) {
   if (pend > 0) text(P.x, P.y - 100, pend + (pend === 1 ? ' cut lost' : ' cuts lost'), F34, RED, 1.3);
   if (midair) {
     airHits++;
-    text(P.x, P.y - 134, 'Hit in the air', F34, RED, 1.5);
+    text(P.x, P.y - 100, 'Hit in the air', F34, RED, 1.5, -24);
   }
   for (let i = 0; i < E.length; i++) if (E[i].on) E[i].cuts = 0;
   for (let i = 0; i < LN.length; i++)
@@ -543,7 +507,6 @@ function hurt(dx, dy, air) {
     $('pauseBtn').hidden = $('moonBtn').hidden = true;
     S.boom();
     petals(P.x, P.y - 10, 60, Math.atan2(dy, dx));
-    light(P.x, P.y, 1.2, 360, 2.4);
     const sc = Math.round(score),
       rec = saveBest();
     $('oTitle').textContent = rec && sc > 0 ? 'New best' : 'Drowned';
@@ -551,7 +514,7 @@ function hurt(dx, dy, air) {
     $('oBest').textContent = best.toLocaleString('en');
     $('oCuts').textContent = most;
     $('oWave').textContent = wave;
-      $('fromAct').hidden = !check;
+    $('fromAct').hidden = !check;
     if (check) $('fromAct').textContent = 'Retry from Act ' + ROMAN[Math.ceil(check.wave / 5)];
   }
 }
@@ -586,7 +549,9 @@ function aimedAt(e) {
     return segD2(P.x, P.y, e.x, e.y, e.x + e.ax * L, e.y + e.ay * L) < r * r;
   }
   if (e.atk === 1)
-    return e.wind - e.t + Math.hypot(e.x - P.x, e.y - P.y) / 730 < 0.5 && segD2(P.x, P.y, e.x, e.y, e.x + e.ax * 900, e.y + e.ay * 900) < 400;
+    return (
+      e.wind - e.t + Math.hypot(e.x - P.x, e.y - P.y) / 730 < 0.5 && segD2(P.x, P.y, e.x, e.y, e.x + e.ax * 900, e.y + e.ay * 900) < 400
+    );
   return e.atk === 2 && Math.hypot(e.x - P.x, e.y - P.y) < (e.ty === 4 ? 200 : T.len) + 8;
 }
 // true only if something already committed would land here within ~.3s.
@@ -601,8 +566,7 @@ function threatened(win) {
     const k = 0.3;
     if (segD2(P.x, P.y, a.x, a.y, a.x + a.vx * k, a.y + a.vy * k) < 400) return true;
   }
-  for (const h of HZ)
-    if (h.on && !h.hit && h.t > 0 && h.wind - h.t < 0.3 && laneHit(h)) return true;
+  for (const h of HZ) if (h.on && !h.hit && h.t > 0 && h.wind - h.t < 0.3 && laneHit(h)) return true;
   for (let i = 0; i < RG.length; i++) {
     const r = RG[i];
     if (!r.on || r.hit) continue;
@@ -707,7 +671,7 @@ function finishSheathe() {
   det.fz = clamp(Math.min((VW * 0.86) / (x1 - x0 + 260), (VH * 0.72) / (y1 - y0 + 240)), 0.74, 1.34);
   if (big) {
     // hard cut: black water, the whole wound in one frame
-    ink = hush = bars = 1;
+    ink = hush = 1;
     cam.tr = cam.sx = cam.sy = cam.vx = cam.vy = 0;
     if (calmMotion === 1) {
       cam.x = det.fx;
@@ -723,7 +687,6 @@ function finishSheathe() {
   if (pend > most) most = pend;
   S.clack(pend, calm);
   hitstop(0.05);
-  white = big ? 0.16 : 0.3;
   ripple(P.x, P.y, 2.4);
   ripple(P.x, P.y, 1.2, -40);
   for (let i = 0; i < LN.length; i++) if (LN[i].on && LN[i].rel < 0) LN[i].rel = 0;
@@ -738,7 +701,6 @@ function pop(e, i) {
   const last = det.n >= 4 && i === det.n - 1;
   sAt(e.x, last ? 'last' : 'pop', i);
   const k = T.s;
-  light(e.x, e.y, 1.15, 250 * k, 3);
   ripple(e.x, e.y, 1.7 * k);
   shake(0.13 + 0.05 * k);
   kick(Math.cos(e.ang), Math.sin(e.ang), last ? 220 : 70);
@@ -754,7 +716,6 @@ function pop(e, i) {
     o.ty = e.ty;
     o.x = e.x;
     o.y = e.y;
-    o.face = e.face;
     o.ang = e.ang;
     o.t = 0;
     o.ph = e.ph;
@@ -766,7 +727,6 @@ function pop(e, i) {
       S.boom();
       hitstop(0.2);
       shake(1);
-      white = 0.7;
       petals(e.x, e.y - 30, 60, e.ang + 1.5);
     }
     if (bn[4])
@@ -801,8 +761,6 @@ const TIDES = [
   [22, 'Stillwater'],
   [15, 'Flood'],
   [10, 'Tide'],
-  [6, 'Current'],
-  [3, 'Ripple'],
 ];
 const tide = (c) => {
   for (const t of TIDES) if (c >= t[0]) return t[1];
@@ -816,46 +774,25 @@ function endDet() {
   P.inv = Math.max(P.inv, 0.3);
   const up = det.py - 108,
     y = up > cam.y - VH / 2 + 230 ? up : det.py + (det.cuts >= 6 ? 170 : 130);
-  text(det.px, y, gain.toLocaleString('en'), det.cuts >= 6 ? F84 : F48, HOT, 1.7);
-  text(
-    det.px,
-    y + 32,
-    det.base +
-      ' × ' +
-      det.cuts +
-      (det.cuts === 1 ? ' cut' : ' cuts') +
-      (det.moon ? ' × 2 moonlight' : '') +
-      (det.calm ? ' × 2 perfect' : ''),
-    F22,
-    MOON,
-    1.7,
-  );
-  if (det.cuts >= 3) {
-    slow = 0.45;
-    text(det.px, y - (det.cuts >= 6 ? 82 : 54), det.turned ? 'Turned back' : tide(det.cuts), F34, AMBER, 1.7);
-  }
+  text(det.px, y, gain.toLocaleString('en'), det.cuts >= 6 ? F84 : F48, TXT, 1.7);
+  const extra = [det.cuts + (det.cuts === 1 ? ' cut' : ' cuts'), det.moon && 'moonlight', det.calm && 'perfect'].filter(Boolean),
+    name = det.turned ? 'Turned back' : tide(det.cuts);
+  text(det.px, y, extra.join(', '), F28, TXT, 1.7, 26);
+  if (det.cuts >= 3) slow = 0.45;
+  if (name) text(det.px, y, name, F34, TXT, 1.7, det.cuts >= 6 ? -62 : -42);
   if (det.cuts >= 6) ripple(P.x, P.y, 3);
   if (det.kills >= relit() && P.hp < P.max) {
     P.hp++;
     S.heal();
     healN = 1;
-    text(det.px, y - (det.cuts >= 6 ? 122 : det.cuts >= 3 ? 94 : 54), 'Life restored', F28, AMBER, 1.7);
+    text(det.px, y, 'Life restored', F28, TXT, 1.7, 48);
   }
 }
 
 /* ───────────── update ───────────── */
 // the moon, once full, stops the world and comes to stand over you
 function stillness() {
-  if (
-    state !== 'play' ||
-    phase !== 'fight' ||
-    P.moon < 1 ||
-    P.still > 0 ||
-    det.on ||
-    omen > 0 ||
-    P.dead
-  )
-    return;
+  if (state !== 'play' || phase !== 'fight' || P.moon < 1 || P.still > 0 || det.on || omen > 0 || P.dead) return;
   P.moon = 0;
   P.still = P.stillMax = 3.4 + bn[9];
   P.recoil = 0;
@@ -865,12 +802,10 @@ function stillness() {
   S.still();
   buzz(40);
   hitstop(0.12);
-  white = 0.5;
   shake(0.35);
   ripple(P.x, P.y, 3.4);
   ripple(P.x, P.y, 2, -60);
   ripple(P.x, P.y, 1.4, -130);
-  light(P.x, P.y, 0.9, 380, 2.2);
   text(P.x, P.y - 120, 'Stillness', F48, INK, 1.3);
 }
 function charge(v) {
@@ -878,7 +813,6 @@ function charge(v) {
   P.moon = Math.min(1, P.moon + v * (1 + 0.35 * bn[8]));
   if (P.moon >= 1) {
     S.full();
-    moonT = time;
   }
 }
 const buzz = (ms) => {
@@ -889,8 +823,7 @@ const buzz = (ms) => {
 let usedStill = false,
   usedGraze = false,
   usedTurn = false,
-  airHits = 0,
-  moonT = -9;
+  airHits = 0;
 function updPlayer(dt) {
   if (P.still > 0) {
     P.still -= dt;
@@ -927,18 +860,9 @@ function updPlayer(dt) {
     mx /= ml;
     my /= ml;
   }
-    const wx = M.wx - P.x,
+  const wx = M.wx - P.x,
     wy = M.wy - P.y,
     wl = Math.hypot(wx, wy);
-if (wl > 6) {
-    P.aimX = wx / wl;
-    P.aimY = wy / wl;
-  }
-  if (PAD.x || PAD.y) {
-    const q = Math.hypot(PAD.x, PAD.y);
-    P.aimX = PAD.x / q;
-    P.aimY = PAD.y / q;
-  }
   P.land += dt;
   P.sq = Math.max(0, P.sq - dt * 5.5);
   if (P.land > 0.8 && P.dash < 0) P.flow = 0;
@@ -964,7 +888,6 @@ if (wl > 6) {
       charge(0.03 + 0.1 * bn[11]);
       slow = 0.3;
       S.slip();
-      light(P.x, P.y, 0.5, 240, 4);
     }
     if (bufTimed) P.flow = Math.min(5, P.flow + 1);
     P.gold = P.lotus > 0 ? 2 : 0;
@@ -973,7 +896,6 @@ if (wl > 6) {
     P.spin = P.gold || P.flow >= 3 ? 1 : 0;
     if (P.gold) {
       goldRing(P.x, P.y, 90);
-      light(P.x, P.y, 0.6, 240, 3.5);
     }
     P.dash = 0;
     P.calm = false;
@@ -987,7 +909,6 @@ if (wl > 6) {
     P.arc = 16 + 26 * Math.min(1.4, L.len / 300);
     P.sheath = 0;
     P.drawn = true;
-    if (Math.abs(dx) > 0.12) P.face = dx < 0 ? -1 : 1;
     dashId++;
     S.dash();
     if (P.flow) S.skip(P.flow);
@@ -1017,8 +938,7 @@ if (wl > 6) {
     P.line.y1 = P.y;
     const ang = Math.atan2(P.dy, P.dx);
     P.hits += sweep(ox, oy, P.x, P.y, ang, dashId, P.gold > 0);
-    for (const p of LOTUS)
-      if (p.cd <= 0 && segD2(p.x, p.y, ox, oy, P.x, P.y) < (p.r + 14) * (p.r + 14)) bloom(p, ang);
+    for (const p of LOTUS) if (p.cd <= 0 && segD2(p.x, p.y, ox, oy, P.x, P.y) < (p.r + 14) * (p.r + 14)) bloom(p, ang);
     if (P.gold && Math.random() < dt * 80)
       part(
         1,
@@ -1034,19 +954,13 @@ if (wl > 6) {
     if (phase === 'boon')
       for (let i = 0; i < 3; i++) {
         const L = LAN[i];
-        if (
-          L.on &&
-          !L.taken &&
-          L.t > 0.25 &&
-          (segD2(L.x, L.y, ox, oy, P.x, P.y) < 2300 || segD2(L.x, L.y - 40, ox, oy, P.x, P.y) < 2300)
-        ) {
+        if (L.on && !L.taken && L.t > 0.25 && (segD2(L.x, L.y, ox, oy, P.x, P.y) < 2300 || segD2(L.x, L.y - 40, ox, oy, P.x, P.y) < 2300)) {
           takeBoon(L);
           P.hits++;
           break;
         }
       }
-    if (Math.random() < dt * 70)
-      part(0, P.x, P.y, P.z, rnd(-50, 50), rnd(-30, 30), rnd(20, 90), 0.5, 2);
+    if (Math.random() < dt * 70) part(0, P.x, P.y, P.z, rnd(-50, 50), rnd(-30, 30), rnd(20, 90), 0.5, 2);
     if (u >= 1) touchDown(ang);
   } else {
     const hold = sheathing && P.recoil <= 0 && !det.on && omen <= 0;
@@ -1072,17 +986,7 @@ if (wl > 6) {
     if (P.step <= 0 && Math.hypot(P.vx, P.vy) > 70) {
       P.step = 0.045;
       ripple(P.x, P.y, 0.3);
-      part(
-        0,
-        P.x,
-        P.y,
-        2,
-        -P.vx * 0.3 + rnd(-30, 30),
-        -P.vy * 0.3 + rnd(-20, 20),
-        rnd(50, 110),
-        0.4,
-        1.8,
-      );
+      part(0, P.x, P.y, 2, -P.vx * 0.3 + rnd(-30, 30), -P.vy * 0.3 + rnd(-20, 20), rnd(50, 110), 0.4, 1.8);
     }
   }
 }
@@ -1135,7 +1039,6 @@ function bloom(p, ang) {
   petals(p.x, p.y - 8, 18, ang);
   goldRing(p.x, p.y, 120);
   ripple(p.x, p.y, 1.5);
-  light(p.x, p.y, 0.6, 220, 3.5);
 }
 // where a leap would go. pointing at a foe carries you through them
 const PLAN = { dx: 1, dy: 0, len: 0, foe: null };
@@ -1213,8 +1116,7 @@ function touchDown(ang) {
   cam.vy += (26 + f * 7) * calmMotion;
   if (f === 5 && !flowTop) {
     flowTop = true;
-    text(P.x, P.y - 104, 'Skipping', F28, HOT, 1);
-    light(P.x, P.y, 0.7, 260, 3);
+    text(P.x, P.y - 104, 'Skipping', F28, TXT, 1);
   }
   if (f < 5) flowTop = false;
   if (f >= 2) usedFlow = true;
@@ -1283,7 +1185,6 @@ function under(e, dt) {
   if (e.trail <= 0) {
     e.trail = 0.13;
     ripple(e.x, e.y, 0.6);
-    light(e.x, e.y, 0.5, 120, 5);
   }
   if (e.t > 1.9 || (d < 36 && e.t > 0.9)) {
     e.st = WIND;
@@ -1436,7 +1337,6 @@ function updEnemies(dt) {
       }
     } else if (e.st === MOVE) {
       e.cd -= dt * fv * haste;
-      if (Math.abs(dx) > 8) e.face = dx < 0 ? -1 : 1;
       const ux = dx / d,
         uy = dy / d,
         a = d > T.keep + 25 ? 1 : d < T.keep - 45 ? -0.8 : 0,
@@ -1471,9 +1371,9 @@ function updEnemies(dt) {
         if (e.ty === 4) {
           const r = Math.random(),
             v = bossV();
-                    e.atk = bossMove(v, r, d, e.hp < bossMax() * 0.55);
+          e.atk = bossMove(v, r, d, e.hp < bossMax() * 0.55);
           e.wind = [0.72, 1, 0.95, 0.85, 1.05, 1.15, 0.9][e.atk];
-} else e.wind = T.wind;
+        } else e.wind = T.wind;
         e.wind /= (marked ? 1.12 : 1) * (1 + (haste - 1) * 0.7);
         sAt(e.x, 'wind', e.atk);
       }
@@ -1485,7 +1385,6 @@ function updEnemies(dt) {
         const q = Math.hypot(e.ax, e.ay) || 1;
         e.ax /= q;
         e.ay /= q;
-        e.face = e.ax < 0 ? -1 : 1;
       }
       if (e.t >= e.wind) {
         e.st = STRIKE;
@@ -1553,8 +1452,7 @@ function updEnemies(dt) {
       if (e.t > 0.16) {
         e.st = REST;
         e.t = 0;
-        const chain =
-          e.ty === 4 && (bossV() === 2 || e.hp < 9) && Math.random() < (bossV() === 2 ? 0.62 : 0.5);
+        const chain = e.ty === 4 && (bossV() === 2 || e.hp < 9) && Math.random() < (bossV() === 2 ? 0.62 : 0.5);
         e.wind = chain ? 0.12 : e.ty === 2 ? 1.05 : 0.6;
         e.cd = chain ? 0 : T.cd * rnd(0.75, 1.3);
         ripple(e.x, e.y, 0.8);
@@ -1645,10 +1543,7 @@ function updEnemies(dt) {
       toWave();
     }
   }
-  intensity +=
-    ((phase === 'fight' ? clamp(0.3 + alive * 0.045 + (boss ? 0.35 : 0) + pend * 0.02, 0, 1) : 0) -
-      intensity) *
-    damp(1.5, dt);
+  intensity += ((phase === 'fight' ? clamp(0.3 + alive * 0.045 + (boss ? 0.35 : 0) + pend * 0.02, 0, 1) : 0) - intensity) * damp(1.5, dt);
 }
 function tally() {
   let c = 0,
@@ -1711,10 +1606,6 @@ function updFx(dt, raw) {
     } else r.w = 0;
   }
   for (const o of GR) o.t += dt;
-  for (let i = 0; i < LT.length; i++) {
-    const l = LT[i];
-    l.i -= l.i * damp(l.k, dt);
-  }
   for (let i = 0; i < CO.length; i++) {
     const c = CO[i];
     if (c.on) {
@@ -1741,7 +1632,6 @@ function updFx(dt, raw) {
   for (let i = 0; i < 3; i++) LAN[i].t += dt;
   banT += dt;
   hurtFx = Math.max(0, hurtFx - raw * 1.8);
-  white = Math.max(0, white - raw * 3.2);
   healN = Math.max(0, healN - dt);
   shown += (score - shown) * damp(9, raw);
   if (Math.abs(score - shown) < 1) shown = score;
@@ -1756,7 +1646,7 @@ function updFx(dt, raw) {
     moon.y += (my - moon.y) * q;
   }
   moon.r += (205 * (1 + 0.25 * bn[5]) - moon.r) * damp(3, dt);
-    updScarf(dt);
+  updScarf(dt);
 }
 function updCam(dt) {
   let tx = P.x,
@@ -1822,9 +1712,7 @@ function updCam(dt) {
 }
 function mood(dt) {
   const big = det.on && det.frame,
-    over = state === 'over',
-    quick = Math.hypot(P.vx, P.vy) > 24 || P.dash >= 0;
-  still += ((quick || state !== 'play' ? 0 : 1) - still) * damp(quick ? 7 : 1.1, dt);
+    over = state === 'over';
   const h =
     state === 'title' || state === 'dawn'
       ? 0
@@ -1836,21 +1724,8 @@ function mood(dt) {
             ? 0.95
             : Math.max(Math.min(0.94, pend * 0.105), P.sheath > 0 ? 0.5 + 0.5 * P.sheath : 0);
   hush += (h - hush) * damp(h > hush ? 4.5 : 0.9, dt);
-  const k = over
-    ? 0.6
-    : P.still > 0
-      ? 0.72
-      : det.on
-        ? big
-          ? det.t < 0
-            ? 1
-            : 0.8
-          : 0.35
-        : omen > 0
-          ? 0.72
-          : P.sheath * 0.5;
+  const k = over ? 0.6 : P.still > 0 ? 0.72 : det.on ? (big ? (det.t < 0 ? 1 : 0.8) : 0.35) : omen > 0 ? 0.72 : P.sheath * 0.5;
   ink += (k - ink) * damp(over ? 1.2 : k > ink ? 7 : 2.6, dt);
-  bars += ((big || omen > 0 ? 1 : 0) - bars) * damp(8, dt);
   if (slice >= 0) {
     slice += dt;
     if (slice > 0.95) slice = -1;
@@ -1861,9 +1736,9 @@ function update(raw) {
   time += raw;
   if (state === 'dawn') overT += raw;
   {
-        const q = damp(0.9, raw);
+    const q = damp(0.9, raw);
     palTo(act, q);
-wx += (act - wx) * q;
+    wx += (act - wx) * q;
   }
   hudA += ((state === 'play' && time > 0 ? 1 : 0) - hudA) * damp(2.2, raw);
   if (state === 'over') {
@@ -1873,7 +1748,7 @@ wx += (act - wx) * q;
     hatT -= raw;
     if (overT > 1.2 && hatT <= 0) {
       hatT = 1.7;
-      ripple(P.x - P.face * 20, P.y, 0.55);
+      ripple(P.x - 20, P.y, 0.55);
     }
   } else slow += (1 - slow) * damp(5, raw);
   if (omen > 0) {
@@ -1931,6 +1806,5 @@ wx += (act - wx) * q;
   if (P.still <= 0 && dt > 0) updPads(dt);
   updFx(det.on && det.t < 0 ? dt * 0.06 : dt, raw);
   updCam(raw);
-  if (state === 'title' && Math.random() < raw * 0.7)
-    ripple(rnd(-700, 700), rnd(-400, 400), rnd(0.3, 0.8));
+  if (state === 'title' && Math.random() < raw * 0.7) ripple(rnd(-700, 700), rnd(-400, 400), rnd(0.3, 0.8));
 }

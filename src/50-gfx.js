@@ -225,7 +225,10 @@ class Build {
   lat(b, c, pts, o = {}) {
     // which way the profile runs, measured against the axis it spins on
     let ar = 0;
-    const loop = pts.concat([[0, pts[pts.length - 1][1]], [0, pts[0][1]]]);
+    const loop = pts.concat([
+      [0, pts[pts.length - 1][1]],
+      [0, pts[0][1]],
+    ]);
     loop.forEach((p, i) => {
       const q = loop[(i + 1) % loop.length];
       ar += p[0] * q[1] - q[0] * p[1];
@@ -258,7 +261,15 @@ class Build {
   ext(b, c, pts, d, o = {}) {
     const s = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1]))),
       k = o.bevel || 0,
-      ge = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: k > 0, bevelSize: k, bevelThickness: k, bevelSegments: 3, steps: 1, curveSegments: 16 });
+      ge = new THREE.ExtrudeGeometry(s, {
+        depth: d,
+        bevelEnabled: k > 0,
+        bevelSize: k,
+        bevelThickness: k,
+        bevelSegments: 3,
+        steps: 1,
+        curveSegments: 16,
+      });
     ge.translate(0, 0, -d / 2);
     return this.add(ge, b, c, o);
   }
@@ -342,7 +353,12 @@ class Batch {
     ge.instanceCount = 0;
     this.mesh = new THREE.Mesh(
       ge,
-      new THREE.ShaderMaterial(Object.assign({ uniforms: GU, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, side: THREE.DoubleSide }, opt)),
+      new THREE.ShaderMaterial(
+        Object.assign(
+          { uniforms: GU, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, side: THREE.DoubleSide },
+          opt,
+        ),
+      ),
     );
     this.mesh.frustumCulled = false;
   }
@@ -456,7 +472,12 @@ class Ribbon {
         Cq = src[j + 1],
         Dq = src[Math.min(L, j + 2)];
       for (const k of ['x', 'y', 'z'])
-        pts[i][k] = 0.5 * (2 * Bq[k] + (Cq[k] - A[k]) * t + (2 * A[k] - 5 * Bq[k] + 4 * Cq[k] - Dq[k]) * t * t + (3 * Bq[k] - A[k] - 3 * Cq[k] + Dq[k]) * t * t * t);
+        pts[i][k] =
+          0.5 *
+          (2 * Bq[k] +
+            (Cq[k] - A[k]) * t +
+            (2 * A[k] - 5 * Bq[k] + 4 * Cq[k] - Dq[k]) * t * t +
+            (3 * Bq[k] - A[k] - 3 * Cq[k] + Dq[k]) * t * t * t);
     }
     const a = V3(0, 0, 0),
       b = V3(0, 0, 0),
@@ -515,7 +536,8 @@ lensScene.add(lens3);
 /* ── cameras ── */
 const cam3 = new THREE.PerspectiveCamera(30, 1, 12, 14000);
 const view = { pitch: 42, zoom: 1.2, title: 1 };
-let glQ = 1;
+let glQ = 1,
+  glTop = 1; // the best quality this machine has shown it can hold
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = Math.max(1, Math.round(innerWidth * DPR));
@@ -536,6 +558,8 @@ function resize() {
   safe.l = px(cs.paddingLeft);
   slice = -1;
   snapReq = false;
+  glTop = Math.min(1, Math.sqrt(3.2e6 / (W * H)));
+  glQ = Math.min(glQ, glTop);
   sizeGL();
 }
 let GW = 1,
@@ -563,7 +587,9 @@ function project(x, y, z, o) {
 }
 // where the pointer meets the water
 function aimPointer() {
-  _p.set(((M.x * DPR) / W) * 2 - 1, 1 - ((M.y * DPR) / H) * 2, 0.5).unproject(cam3).sub(cam3.position);
+  _p.set(((M.x * DPR) / W) * 2 - 1, 1 - ((M.y * DPR) / H) * 2, 0.5)
+    .unproject(cam3)
+    .sub(cam3.position);
   if (_p.y > -0.02) return;
   const t = -cam3.position.y / _p.y;
   M.wx = cam3.position.x + _p.x * t;

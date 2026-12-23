@@ -31,13 +31,9 @@ const calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 
 const INK = '#14171c',
   WHITE = '#ffffff',
   RED = '#e02a2f';
-// what the fight writes on screen: names kept from the simulation
-const MOON = 'hud',
-  AMBER = 'hud',
-  HOT = 'hud';
+const TXT = 'hud'; // whichever ink reads best in this weather
 const SANS = '"Hanken Grotesk",-apple-system,"Helvetica Neue",Arial,sans-serif';
-const F22 = 15,
-  F28 = 17,
+const F28 = 17,
   F34 = 19,
   F48 = 40,
   F84 = 64;
@@ -45,8 +41,7 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 const AW = 1000,
   AH = 590; // arena half extents
 const CH = 40; // chest height
-const NR = 24, // ripples the water shader can hold
-  NL = 10; // hit flashes
+const NR = 24; // ripples the water shader can hold
 
 /* ───────────── the night: three acts, then dawn ───────────── */
 const LAST = 15; // the wave that ends the night

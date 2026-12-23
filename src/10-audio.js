@@ -229,9 +229,6 @@ const S = {
     tone(f * 2, 'sine', 0.13, 0.025);
     noise(0.09, 2800 * q, 1400 * q, 1.2, 0.14);
   },
-  whiff() {
-    noise(0.3, 620, 190, 0.7, 0.16, 'lowpass');
-  },
   slip() {
     noise(0.3, 300, 5200, 3, 0.2, 'bandpass', 1);
     tone(note(10), 'sine', 0.6, 0.05, 0, 1);
@@ -297,8 +294,7 @@ const S = {
     for (let i = 0; i < 5; i++) pluck(note(6 + i * 2), 0.15, ac ? ac.currentTime + i * 0.07 : 0);
   },
   heal() {
-    for (let i = 0; i < 3; i++)
-      tone(note(10 + i * 2), 'sine', 0.8, 0.1, 0, 1, ac ? ac.currentTime + 0.25 + i * 0.09 : 0);
+    for (let i = 0; i < 3; i++) tone(note(10 + i * 2), 'sine', 0.8, 0.1, 0, 1, ac ? ac.currentTime + 0.25 + i * 0.09 : 0);
   },
   still() {
     tone(55, 'sine', 2.6, 0.6, 41, 1);
@@ -346,8 +342,7 @@ function music() {
     if (bar === 0) restN = 4 + Math.floor(Math.random() * 5);
     if (musicOn && intensity > 0.05 && play && air > 0.3) {
       if (s === 0 || s === 10) taiko((0.2 + 0.2 * intensity) * air, t, musicBus);
-      if (intensity > 0.4 && (s === 3 || s === 6 || s === 14))
-        taiko((0.12 + 0.12 * intensity) * air, t, musicBus);
+      if (intensity > 0.4 && (s === 3 || s === 6 || s === 14)) taiko((0.12 + 0.12 * intensity) * air, t, musicBus);
     }
     if (musicOn && held >= 3 && stepI % (held < 6 ? 12 : held < 10 ? 10 : 8) === 0) {
       const v = Math.min(0.2, 0.08 + held * 0.012);
@@ -358,13 +353,13 @@ function music() {
     if (musicOn && bar < 32 - restN && air > 0.2 && !(s & 1) && Math.random() < 0.2 + 0.13 * intensity) {
       melody = clamp(melody + Math.floor(rnd(-2.99, 3)), 3, 13);
       pluck(note(melody), 0.065 * air, t, musicBus);
-          }
-          // a plucked bass under the drums, so a fight has a floor to stand on
-          if (musicOn && play && intensity > 0.3 && air > 0.3 && (s === 0 || s === 3 || s === 7 || s === 10)) {
-            const b = note([-5, -5, -3, -4][(stepI >> 5) & 3] + (s === 7 ? 2 : 0));
-            tone(b, 'sawtooth', 0.26, 0.05 * air * intensity, b * 0.99, 0, t, musicBus, 0.006);
-            tone(b, 'triangle', 0.34, 0.16 * air * intensity, 0, 0, t, musicBus, 0.006);
-          }
+    }
+    // a plucked bass under the drums, so a fight has a floor to stand on
+    if (musicOn && play && intensity > 0.3 && air > 0.3 && (s === 0 || s === 3 || s === 7 || s === 10)) {
+      const b = note([-5, -5, -3, -4][(stepI >> 5) & 3] + (s === 7 ? 2 : 0));
+      tone(b, 'sawtooth', 0.26, 0.05 * air * intensity, b * 0.99, 0, t, musicBus, 0.006);
+      tone(b, 'triangle', 0.34, 0.16 * air * intensity, 0, 0, t, musicBus, 0.006);
+    }
     nextStep += 0.176;
     stepI++;
   }
@@ -379,16 +374,8 @@ function music() {
     now,
     hold ? 0.008 : 0.05,
   );
-  humG.gain.setTargetAtTime(
-    held && musicOn ? 0.007 * Math.min(1, held / 9) : 0,
-    now,
-    held ? 0.4 : 0.006,
-  );
-  hissG.gain.setTargetAtTime(
-    P.sheath > 0 && play ? Math.min(0.07, 0.03 + 0.04 * P.sheath) : 0,
-    now,
-    hold ? 0.005 : 0.02,
-  );
+  humG.gain.setTargetAtTime(held && musicOn ? 0.007 * Math.min(1, held / 9) : 0, now, held ? 0.4 : 0.006);
+  hissG.gain.setTargetAtTime(P.sheath > 0 && play ? Math.min(0.07, 0.03 + 0.04 * P.sheath) : 0, now, hold ? 0.005 : 0.02);
   hissF.frequency.setTargetAtTime(1000 + 1700 * Math.min(1, P.sheath), now, 0.02);
 }
 function audioPrefs(save) {

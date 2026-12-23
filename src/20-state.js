@@ -107,7 +107,6 @@ const E = pool(28, () => ({
   cd: 0,
   ax: 1,
   ay: 0,
-  face: 1,
   ph: 0,
   ang: 0,
   id: -1,
@@ -147,9 +146,7 @@ const RP = pool(NR, () => ({ x: 0, y: 0, r: 0, w: 0 }));
 let rpI = 0;
 const GR = pool(6, () => ({ x: 0, y: 0, r: 0, t: 9 })); // golden rings
 let grI = 0;
-const LT = pool(NL - 1, () => ({ x: 0, y: 0, i: 0, r: 1, k: 4 }));
-let ltI = 0;
-const TX = pool(16, () => ({ on: false, x: 0, y: 0, t: 0, m: 1, s: '', f: F22, c: MOON }));
+const TX = pool(16, () => ({ on: false, x: 0, y: 0, t: 0, m: 1, s: '', f: F28, c: TXT, dy: 0 }));
 let txI = 0;
 const EC = pool(24, () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, t: 0, ang: 0 }));
 let ecI = 0;
@@ -180,7 +177,6 @@ const P = {
   vy: 0,
   ax: 1,
   ay: 0,
-  face: 1,
   hp: 4,
   max: 4,
   inv: 0,
@@ -209,7 +205,6 @@ const P = {
   bloom: false, // this leap has passed through a lotus
   spin: 0,
   arc: 30,
-  walk: 0,
   step: 0,
   after: 0,
   dead: false,
@@ -219,8 +214,6 @@ const P = {
   p0: 0,
   graze: false,
   calm: false,
-  aimX: 1,
-  aimY: 0,
   line: LN[0],
 };
 const SF = pool(11, () => ({ x: 0, y: 0, z: 0 }));
@@ -272,7 +265,6 @@ let stop = 0,
   slow = 1,
   time = 0,
   hurtFx = 0,
-  white = 0,
   banner = '',
   sub = '',
   banT = 9,
@@ -285,9 +277,7 @@ let stop = 0,
 let hudA = 0,
   hush = 0,
   ink = 0,
-  bars = 0,
   omen = 0,
-  still = 0,
   waveS = 'Wave 1';
 try {
   best = +localStorage.getItem('stillwater.best') || 0;
@@ -307,31 +297,8 @@ const LOTUS = [
   [-650, 0],
   [-380, -310],
 ].map(([x, y]) => ({ x0: x, y0: y, x, y, r: rnd(34, 40), a: rnd(0, TAU), dip: 0, cd: 0, open: 1 }));
-// small lily pads are scenery only; the lotuses are drawn over them
-const PADS = (() => {
-  const a = [];
-  for (let i = 0; i < 24; i++) {
-    const t = i * 2.399,
-      q = 0.3 + 0.68 * Math.sqrt((i + 0.5) / 24),
-      x = Math.cos(t) * AW * q,
-      y = Math.sin(t) * AH * q;
-    if (Math.abs(x) < 230 && y < -320) continue;
-    if (LOTUS.some((p) => Math.hypot(p.x0 - x, p.y0 - y) < 130)) continue;
-    for (let j = 0, n = 1 + (i % 2); j < n; j++)
-      a.push({
-        x0: x + rnd(-60, 60),
-        y0: y + rnd(-36, 36),
-        x: x,
-        y: y,
-        r: j ? rnd(9, 12) : rnd(14, 19),
-        a: rnd(0, TAU),
-        dip: 0,
-      });
-  }
-  return a.concat(LOTUS);
-})();
 function updPads(dt) {
-  for (const p of PADS) {
+  for (const p of LOTUS) {
     const tx = p.x0 + Math.sin(time * 0.3 + p.a) * 6,
       ty = p.y0 + Math.cos(time * 0.26 + p.a) * 4,
       k = damp(0.5, dt);

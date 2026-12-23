@@ -62,6 +62,10 @@ addEventListener('keydown', (e) => {
     return;
   }
   K[c] = true;
+  if (c === 'Escape' && state === 'extras') {
+    closeExtras();
+    return;
+  }
   if (c === 'KeyM') {
     toggleMute();
     return;
@@ -203,10 +207,7 @@ function show(id) {
   $('skip').hidden = state !== 'cut';
 }
 function setPause(on) {
-  if (on)
-    $('lights').innerHTML = BOONS.map((b, i) =>
-      bn[i] ? '<span>' + b[0] + ' ' + (ROMAN[bn[i]] || bn[i]) + '</span>' : '',
-    ).join('');
+  if (on) $('lights').innerHTML = BOONS.map((b, i) => (bn[i] ? '<span>' + b[0] + ' ' + (ROMAN[bn[i]] || bn[i]) + '</span>' : '')).join('');
   state = on ? 'pause' : 'play';
   show(on ? 'pause' : '');
   if (ac) {

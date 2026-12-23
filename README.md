@@ -3,6 +3,7 @@
 A fast sword game on still water. Nothing you cut falls until you put the sword away.
 
 - `dist/stillwater.html` is the whole game in one file. Open it in any browser with WebGL 2.
+- `AUDIT.md` says what was last checked, found and fixed.
 - `original.html` is the version this was rebuilt from.
 - `./build.sh` rebuilds `dist` from `src` (needs Node; run `npm install` once).
 

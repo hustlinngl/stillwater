@@ -293,8 +293,8 @@ DEF.lotus = prop(
   { x1: ['root', 0, 0, 0], x2: ['root', 0, 0, 0], x3: ['root', 0, 0, 0] },
 );
 
-/* what is left of the village: a gate, a few roofs, a few posts. the mist does the rest */
-function villageGeo() {
+/* what is left of the village: a gate, and roofs that only show from low on the water */
+function gateGeo() {
   const b = new Build(),
     C = '#2b3038',
     z = -690;
@@ -310,26 +310,25 @@ function villageGeo() {
     beam.push([u * 236, 274 + u * u * 20]);
   }
   b.ext(0, C, beam, 26, { p: [0, 0, z], bevel: 1.5 });
-  const roof = (x, zz, w, d, h, r, tilt) => {
+  return b.geo();
+}
+function roofGeo() {
+  const b = new Build(),
+    C = '#2b3038';
+  for (const [x, z, w, d, h, turn] of [
+    [-690, -1090, 215, 120, 150, 24],
+    [640, -1160, 240, 130, 168, -18],
+    [1240, -980, 170, 90, 112, 32],
+    [-1420, -260, 150, 110, 110, 78],
+    [1440, 160, 160, 110, 116, 100],
+  ]) {
     const s = [];
     for (let i = 0; i <= 14; i++) {
       const u = i / 7 - 1;
       s.push([u * w, h * Math.pow(1 - Math.abs(u), 1.35)]);
     }
-    b.ext(0, C, s, d * 2, { p: [x, -10, zz], r: [tilt, r, tilt * 0.5] });
-  };
-  roof(-690, -1090, 215, 120, 150, 24, 4);
-  roof(640, -1160, 240, 130, 168, -18, -4);
-  roof(1240, -980, 170, 90, 112, 32, 5);
-  roof(-1420, -260, 150, 110, 110, 78, 5);
-  roof(1440, 160, 160, 110, 116, 100, -5);
-  roof(-1360, 620, 120, 90, 84, 60, 6);
-  roof(720, 1010, 130, 90, 70, -10, 6);
-  // a few leaning posts say where the fight ends
-  [[-1035, -420], [-1048, -60], [-1030, 330], [1042, -300], [1034, 90], [1046, 470], [-620, -628], [560, -632], [-420, 640], [380, 646], [-900, 634], [900, -626]].forEach(([x, zz], i) => {
-    const h = 44 + hash(i) * 46;
-    b.cyl(0, C, 2.6, 3.4, h + 20, { p: [x, h / 2 - 10, zz], r: [hash(i + 9) * 12 - 6, 0, hash(i + 4) * 12 - 6], seg: 12 });
-  });
+    b.ext(0, C, s, d * 2, { p: [x, -10, z], r: [0, turn, 0] });
+  }
   return b.geo();
 }
 
@@ -347,7 +346,7 @@ class Actor {
     this.b = {};
     this.root = new THREE.Object3D();
     for (const k of BN) {
-      const [par, x, y, z] = d.bones[k],
+      const [, x, y, z] = d.bones[k],
         o = k === 'root' ? this.root : new THREE.Object3D();
       o.position.set(x, y, z);
       o.rest = V3(x, y, z);

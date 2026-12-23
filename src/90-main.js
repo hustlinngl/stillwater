@@ -1,12 +1,28 @@
 /* ───────────── menus ───────────── */
-const ORDER = ['opening', 'ronin', 'archer', 'oni', 'monk', 'ferryIn', 'ferryOut', 'warden', 'tideIn', 'tideOut', 'emperorIn', 'emperorOut', 'ending'];
+const ORDER = [
+  'opening',
+  'ronin',
+  'archer',
+  'oni',
+  'monk',
+  'ferryIn',
+  'ferryOut',
+  'warden',
+  'tideIn',
+  'tideOut',
+  'emperorIn',
+  'emperorOut',
+  'ending',
+];
 function begin() {
   if (state !== 'title') return;
   reset();
 }
 function openExtras() {
   state = 'extras';
-  $('reel').innerHTML = ORDER.map((k) => `<button type="button" data-scene="${k}" class="${seen[k] ? '' : 'new'}">${SCENES[k].name}</button>`).join('');
+  $('reel').innerHTML = ORDER.map(
+    (k) => `<button type="button" data-scene="${k}" class="${seen[k] ? '' : 'new'}">${SCENES[k].name}</button>`,
+  ).join('');
   show('extras');
 }
 $('reel').addEventListener('click', (e) => {
@@ -19,10 +35,11 @@ $('scenes').addEventListener('click', () => {
   initAudio();
   openExtras();
 });
-$('back').addEventListener('click', () => {
+function closeExtras() {
   state = 'title';
   show('title');
-});
+}
+$('back').addEventListener('click', closeExtras);
 $('skip').addEventListener('click', () => cutSkip());
 const scenePref = () => ($('cuts').textContent = 'Scenes: ' + (cutsOn ? 'on' : 'off'));
 $('cuts').addEventListener('click', () => {
@@ -48,19 +65,32 @@ scenePref();
 /* ───────────── main loop ───────────── */
 const warm = [];
 let last = 0,
-  slowN = 0;
+  slowN = 0,
+  calmN = 0,
+  tried = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   let raw = (now - last) / 1000;
   last = now;
   if (!(raw > 0)) raw = 1 / 60;
-  // hold the frame rate by giving up resolution, never the other way round
+  // hold the frame rate by giving up resolution, and take it back once things have been smooth for a while
   if (state !== 'pause' && raw < 0.2 && !window.__still) {
-    if (raw > 0.0225) slowN++;
-    else slowN = Math.max(0, slowN - 0.5);
+    if (raw > 0.0225) {
+      slowN++;
+      calmN = 0;
+    } else {
+      slowN = Math.max(0, slowN - 0.5);
+      calmN++;
+    }
     if (slowN > 50 && glQ > 0.5) {
+      if (tried) glTop = Math.max(0.5, glQ - 0.1); // it was too much last time as well: stop asking
       glQ = Math.max(0.5, glQ - 0.15);
-      slowN = 0;
+      slowN = calmN = tried = 0;
+      sizeGL();
+    } else if (calmN > 600 && glQ < glTop - 0.01) {
+      glQ = Math.min(glTop, glQ + 0.15);
+      calmN = 0;
+      tried = 1;
       sizeGL();
     }
   }
@@ -117,6 +147,8 @@ if (R3) {
       frame(t);
     });
   };
-  const fonts = document.fonts ? Promise.all(['400', '500', '600'].map((w) => document.fonts.load(w + ' 20px "Hanken Grotesk"').catch(() => {}))) : Promise.resolve();
+  const fonts = document.fonts
+    ? Promise.all(['400', '500', '600'].map((w) => document.fonts.load(w + ' 20px "Hanken Grotesk"').catch(() => {})))
+    : Promise.resolve();
   Promise.race([fonts, new Promise((r) => setTimeout(r, 1500))]).then(go);
 }

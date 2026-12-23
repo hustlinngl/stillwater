@@ -22,6 +22,7 @@ function playScene(id, then, force) {
   if (!R3 || (!force && (!cutsOn || ((s.minor || id === 'opening') && seen[id])))) return then();
   cut = { id, s, then, back: state, i: -1, t: 0, dur: 1, act: [], out: 0, first: 1 };
   state = 'cut';
+  skipped = false;
   dropKeys();
   show('');
   cutShot();
@@ -58,8 +59,11 @@ function cutNext() {
   if (n && n.cut) cutShot();
   else cut.t = Math.max(cut.t, cut.dur - FADE);
 }
+let skipped = false; // one skip covers back-to-back scenes
 function cutSkip() {
-  if (cut && (cut.i || cut.t > 0.2)) cutEnd();
+  if (!cut || !(cut.i || cut.t > 0.2)) return;
+  skipped = true;
+  cutEnd();
 }
 function cutEnd() {
   const c = cut;
@@ -145,7 +149,11 @@ function cutDraw(dt) {
       }
       if (a.k === 'emperor') spears(o);
       if (a.k === 'hero') {
-        const b = a.blade ? 1 - ease((t - a.blade[0]) / (a.blade[1] - a.blade[0])) : a.q === 'calm' || a.q === 'sit' || a.q === 'offer' ? 0 : 1;
+        const b = a.blade
+          ? 1 - ease((t - a.blade[0]) / (a.blade[1] - a.blade[0]))
+          : a.q === 'calm' || a.q === 'sit' || a.q === 'offer'
+            ? 0
+            : 1;
         o.b.wep.scale.set(b > 0.03 ? 1 : 0.001, b > 0.03 ? 1 : 0.001, Math.max(0.001, b));
       } else o.b.wep.scale.setScalar(a.hide ? 0.001 : 1);
       o.place(a.p[0] + mv[0] * t, a.p[1] + mv[1] * t + bob + up, a.p[2] + mv[2] * t, (a.r || 0) * D2R, a.s || 1, 1, dt);
@@ -196,6 +204,7 @@ function cutDraw(dt) {
       stroke(x, y, z, x + 1.4, y + 20, z, 0.16, WHITE, 2, 0.4);
     }
   villageS.visible = !!d.env;
+  roofs.gone.value = gate.gone.value = 0;
   for (const b of [strokes, decals, scraps]) b.flush();
   R3.info.reset();
   lens3.material.uniforms.uHurt.value = 0;

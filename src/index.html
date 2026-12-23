@@ -36,7 +36,9 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-ra
 .stats b{display:block;font-weight:600;font-size:clamp(26px,2.8vw,44px);line-height:1.15;letter-spacing:-.02em}
 #pause{background:rgba(236,240,242,.86);justify-content:center;gap:26px}
 #lights{display:flex;flex-wrap:wrap;gap:4px 24px;max-width:720px;opacity:.72}
-#over,#dawn{justify-content:flex-end}
+#over,#dawn{justify-content:flex-end;background:linear-gradient(0deg,rgba(236,240,242,.94) 12%,rgba(236,240,242,0) 62%)}
+#dawn{background:linear-gradient(0deg,rgba(246,226,217,.94) 12%,rgba(246,226,217,0) 62%)}
+body.night #over{background:linear-gradient(0deg,rgba(61,67,103,.94) 12%,rgba(61,67,103,0) 62%)}
 #extras{background:rgba(236,240,242,.9);overflow:auto;touch-action:pan-y;gap:26px}
 #extras.on{pointer-events:auto}
 #reel{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 40px;width:100%;max-width:1100px}
@@ -51,6 +53,7 @@ body.night #pauseBtn{color:#fff}
 #moonBtn{position:fixed;bottom:env(safe-area-inset-bottom);right:env(safe-area-inset-right);width:100px;height:100px}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #nogl{position:fixed;inset:auto 24px 24px;z-index:5}
+@media(max-width:600px){.stats{display:grid;grid-template-columns:auto auto;justify-content:start}}
 @media(hover:none){.desk{display:none!important}}
 @media(hover:hover){.touch{display:none!important}}
 @media(max-height:520px){h1{font-size:19vh}h2{font-size:15vh}.stats{margin:10px 0;gap:6px 34px}.stats b{font-size:22px}.screen{padding-top:20px;padding-bottom:20px}#pause,#extras{gap:12px}}

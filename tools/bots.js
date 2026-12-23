@@ -79,27 +79,57 @@ const BOT = `(kind, rt) => {
 }`;
 
 (async () => {
-  const js = fs.readdirSync(src).filter((f) => f.endsWith('.js')).sort().map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-  const entry = path.join(root, 'build', 'bots-entry.js'), out = path.join(dir, 'g.js');
+  const js = fs
+    .readdirSync(src)
+    .filter((f) => f.endsWith('.js'))
+    .sort()
+    .map((f) => fs.readFileSync(path.join(src, f), 'utf8'))
+    .join('\n');
+  const entry = path.join(root, 'build', 'bots-entry.js'),
+    out = path.join(dir, 'g.js');
   fs.mkdirSync(path.dirname(entry), { recursive: true });
   fs.writeFileSync(entry, js + '\nwindow.__bot=(k,r)=>(' + BOT + ')(k,r);');
-  execFileSync('npx', ['esbuild', entry, '--bundle', '--format=iife', '--target=es2020', '--log-level=error', '--outfile=' + out], { cwd: root });
-  const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace('/*CODE*/', () => 'requestAnimationFrame=()=>0;' + fs.readFileSync(out, 'utf8').replace(/<\/script/gi, '<\\/script'));
+  execFileSync('npx', ['esbuild', entry, '--bundle', '--format=iife', '--target=es2020', '--log-level=error', '--outfile=' + out], {
+    cwd: root,
+  });
+  const html = fs
+    .readFileSync(path.join(src, 'index.html'), 'utf8')
+    .replace('/*CODE*/', () => 'requestAnimationFrame=()=>0;' + fs.readFileSync(out, 'utf8').replace(/<\/script/gi, '<\\/script'));
   fs.writeFileSync(path.join(dir, 'g.html'), html);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const runs = await Promise.all([['spam', 0.16], ['careful', 0.16], ['slow', 0.4]].map(async ([k, r]) => {
-    const p = await b.newPage();
-    p.on('pageerror', (e) => console.log('ERROR', k, e.message));
-    await p.goto('file://' + path.join(dir, 'g.html'));
-    await p.waitForFunction(() => window.__bot);
-    await p.evaluate(([k, r]) => window.__bot(k, r), [k, r]);
-    const t = Date.now();
-    while (Date.now() - t < secs * 1000) await p.evaluate(() => { for (let i = 0; i < 2000; i++) bt(); });
-    return [k, await p.evaluate(() => LG)];
-  }));
+  const runs = await Promise.all(
+    [
+      ['spam', 0.16],
+      ['careful', 0.16],
+      ['slow', 0.4],
+    ].map(async ([k, r]) => {
+      const p = await b.newPage();
+      p.on('pageerror', (e) => console.log('ERROR', k, e.message));
+      await p.goto('file://' + path.join(dir, 'g.html'));
+      await p.waitForFunction(() => window.__bot);
+      await p.evaluate(([k, r]) => window.__bot(k, r), [k, r]);
+      const t = Date.now();
+      while (Date.now() - t < secs * 1000)
+        await p.evaluate(() => {
+          for (let i = 0; i < 2000; i++) bt();
+        });
+      return [k, await p.evaluate(() => LG)];
+    }),
+  );
   for (const [k, r] of runs) {
-    const w = (f) => ((100 * r.filter(f).length) / r.length).toFixed(0) + '%', s = r.map((x) => (x === 'won' ? 16 : x)).sort((a, b) => a - b);
-    console.log(k.padEnd(8), 'nights', String(r.length).padStart(4), '| won', w((x) => x === 'won').padStart(4), '| past wave 5', w((x) => x === 'won' || x > 5).padStart(4), '| median wave', s[s.length >> 1] === 16 ? 'won' : s[s.length >> 1]);
+    const w = (f) => ((100 * r.filter(f).length) / r.length).toFixed(0) + '%',
+      s = r.map((x) => (x === 'won' ? 16 : x)).sort((a, b) => a - b);
+    console.log(
+      k.padEnd(8),
+      'nights',
+      String(r.length).padStart(4),
+      '| won',
+      w((x) => x === 'won').padStart(4),
+      '| past wave 5',
+      w((x) => x === 'won' || x > 5).padStart(4),
+      '| median wave',
+      s[s.length >> 1] === 16 ? 'won' : s[s.length >> 1],
+    );
   }
   await b.close();
   fs.rmSync(dir, { recursive: true });

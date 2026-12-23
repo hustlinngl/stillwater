@@ -2,6 +2,8 @@
 const scene3 = new THREE.Scene();
 const actorsG = new THREE.Group();
 let village = null,
+  gate = null,
+  roofs = null,
   scarf3 = null;
 function envMesh(ge) {
   const u = ownU();
@@ -14,10 +16,12 @@ function envMesh(ge) {
     if (k === 'refl') o.renderOrder = -4;
     G.add(o);
   }
+  G.gone = u.uGone;
   return G;
 }
 function buildWorld() {
-  village = envMesh(villageGeo());
+  village = new THREE.Group();
+  village.add((gate = envMesh(gateGeo())), (roofs = envMesh(roofGeo())));
   scarf3 = new Ribbon(SF.length, RED);
   scene3.add(skyMesh(), waterMesh(), village, actorsG, scarf3.mesh, strokes.mesh, decals.mesh, scraps.mesh);
 }
@@ -80,7 +84,12 @@ function chain(C, nx, ny, nz, yaw, dt, wind) {
   }
 }
 const updScarf = (dt) => chain(SF, neck.x, neck.y, neck.z, heroYaw, dt, 1);
-const layScarf = (R, C, w, cam) => R.lay(C.map((s) => ({ x: s.x, y: s.z, z: s.y })), w, cam);
+const layScarf = (R, C, w, cam) =>
+  R.lay(
+    C.map((s) => ({ x: s.x, y: s.z, z: s.y })),
+    w,
+    cam,
+  );
 function drawHero3(dt) {
   if (!hero3) {
     hero3 = borrow('hero');
@@ -217,8 +226,10 @@ function drawEnemy3(e, i, dt) {
       stroke(e.x - cs, yy - sn, z, e.x + cs, yy + sn, z, 1.5, c);
     }
   }
-  if (e.hp > 1 && e.sink <= 0 && e.ty !== 4)
-    for (let j = 0; j < e.hp; j++) scrap(e.x + (j - (e.hp - 1) / 2) * 12, TALL[e.ty] * s + 16, e.y, 3, 3, 0, j < e.cuts ? RED : 'hud', j < e.cuts ? 1 : 0.55);
+  // how many cuts are left, only when it matters
+  if (e.hp > 1 && e.sink <= 0 && e.ty !== 4 && (mk || Math.hypot(e.x - P.x, e.y - P.y) < 190))
+    for (let j = 0; j < e.hp; j++)
+      scrap(e.x + (j - (e.hp - 1) / 2) * 12, TALL[e.ty] * s + 16, e.y, 3, 3, 0, j < e.cuts ? RED : 'hud', j < e.cuts ? 1 : 0.55);
 }
 function sway(a) {
   a.b.x1.rotation.z = Math.sin(time * 1.1) * 0.12;
@@ -289,7 +300,7 @@ function drawPads3() {
     a.group.visible = state !== 'title' && state !== 'extras';
     if (p.cd <= 0 && a.group.visible) {
       const u = 0.5 + 0.5 * Math.sin(time * 1.6 + p.a);
-      decal(2, p.x, p.y, 34 + u * 5, 34 + u * 5, 0, WHITE, 0, 0.75 - u * 0.35, 1.6);
+      decal(2, p.x, p.y, 34 + u * 5, 34 + u * 5, 0, WHITE, 0, 0.42 - u * 0.22, 1.5);
     }
   });
   for (let i = 0; i < 3; i++) {
@@ -369,13 +380,17 @@ function drawAim3() {
       y = clamp(P.y + L.dy * full, -AH, AH),
       al = P.cool > 0 ? 0.35 : 0.9,
       bad = leapRisk(L);
-    for (let i = 2; i < 10; i++) decal(7, lerp(P.x, x, i / 10), lerp(P.y, y, i / 10), 1.5, 1.5, 0, mine(lerp(P.x, x, i / 10), lerp(P.y, y, i / 10)), 0, al * (i / 10));
+    for (let i = 2; i < 10; i++)
+      decal(7, lerp(P.x, x, i / 10), lerp(P.y, y, i / 10), 1.5, 1.5, 0, mine(lerp(P.x, x, i / 10), lerp(P.y, y, i / 10)), 0, al * (i / 10));
     decal(2, x, y, 13, 13, 0, mine(x, y), 0, al, 1.7);
     if (bad) {
       // this leap ends here: a line, and a cross where the blow would find you
       const [bx, by] = bad,
         k = 9;
-      for (const [w, c, t] of [[9, WHITE, 1], [1.7, RED, 2]]) {
+      for (const [w, c, t] of [
+        [9, WHITE, 1],
+        [1.7, RED, 2],
+      ]) {
         stroke(P.x, 6, P.y, bx, 6, by, w, c, t);
         stroke(bx - k, 6, by - k, bx + k, 6, by + k, w, c, t);
         stroke(bx - k, 6, by + k, bx + k, 6, by - k, w, c, t);
@@ -391,7 +406,8 @@ function drawAim3() {
   // the weight of what you hold, settling
   if (pend > 0 && P.cool > 0.02 && P.dash < 0) decal(6, P.x, P.y, 34, 34, 0, me, 1 - P.cool / Math.max(0.05, P.heft), 0.9, 2.2);
   // now: a blow is landing here. leap and it cannot touch you, finish the sheathe and it is turned back
-  if (P.dash < 0 && P.recoil <= 0 && !det.on && !P.calm && threatened()) decal(2, P.x, P.y, 50 - Math.sin(time * 30) * 2, 50 - Math.sin(time * 30) * 2, 0, me, 0, 1, 2.6);
+  if (P.dash < 0 && P.recoil <= 0 && !det.on && !P.calm && threatened())
+    decal(2, P.x, P.y, 50 - Math.sin(time * 30) * 2, 50 - Math.sin(time * 30) * 2, 0, me, 0, 1, 2.6);
   if (P.sheath > 0) {
     decal(6, P.x, P.y, 62, 62, 0, me, Math.min(1, P.sheath), 1, 3);
     if (P.calm) decal(2, P.x, P.y, 72, 72, 0, me, 0, 0.9, 1.6);
@@ -459,16 +475,25 @@ function camGame(dt) {
     q = view.title * view.title * (3 - 2 * view.title),
     tall = H > W * 1.05,
     // the title: one small figure, one great sun, and a lot of nothing
-    X = tall ? [0, 30, 720] : [0, 26, 640],
-    Y = tall ? [0, 120, 0] : [0, 104, 0];
+    X = tall ? [0, 30, 1080] : [0, 26, 640],
+    Y = tall ? [0, 150, 0] : [0, 104, 0];
   cam3.fov = 30;
   cam3.aspect = W / H;
-  cam3.position.set(lerp(cx, X[0] + Math.sin(time * 0.1) * 16, q), lerp(30 + Math.sin(p) * D, X[1], q), lerp(cy + Math.cos(p) * D, X[2], q));
+  cam3.position.set(
+    lerp(cx, X[0] + Math.sin(time * 0.1) * 16, q),
+    lerp(30 + Math.sin(p) * D, X[1], q),
+    lerp(cy + Math.cos(p) * D, X[2], q),
+  );
   cam3.up.set(0, 1, 0);
   cam3.lookAt(lerp(cx, Y[0], q), lerp(30, Y[1], q), lerp(cy, Y[2], q));
   cam3.updateProjectionMatrix();
   cam3.updateMatrixWorld();
-  GU.uFog.value.set(lerp(1500, 420, q), lerp(3300, 2300, q));
+  GU.uFog.value.set(lerp(D * 1.04, 420, q), lerp(D * 2.3, 2300, q));
+  // roofs belong to the horizon: gone from above, and everything steps back when the world goes white
+  const down = view.pitch * (1 - q);
+  roofs.gone.value = clamp((down - 11) / 9, ink * 0.9, 1);
+  roofs.visible = roofs.gone.value < 0.99;
+  gate.gone.value = ink * 0.72;
 }
 function drawWorld(dt) {
   GU.uT.value = time;
