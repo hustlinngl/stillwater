@@ -1,6 +1,6 @@
 # Stillwater audit
 
-**Right now:** putting the game online with GitHub Pages. The game itself is unchanged since the last checks.
+**Right now:** finished, 23 December 2026. The game is online at https://hustlinngl.github.io/stillwater/. 33 problems found so far, 33 fixed.
 
 This file always describes the latest version of the game.
 
@@ -76,7 +76,7 @@ This file always describes the latest version of the game.
 - Winning opens the next night, up to night V. Harder nights score more.
 - At 399 one is missing. Winning night III or later finds them, and the title stays in morning light.
 - Small lanterns gather on the title screen, one for every ten carried across.
-- It is all saved in the browser you play in. Clearing the browser's data clears it, and it does not follow you to another device.
+- It is all saved in the browser you play in. Clearing the browser's data clears it, and it does not follow you to another device, or from the Claude link to the public one.
 
 ## Not checked, needs a person
 
