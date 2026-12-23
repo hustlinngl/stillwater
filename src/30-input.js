@@ -35,7 +35,7 @@ function press() {
   }
   if (state === 'title' || state === 'extras') return state === 'title' ? (begin(), true) : false;
   if (state === 'over') {
-    if (overT > 0.9) reset();
+    if (overT > 1.7) reset();
     return true;
   }
   if (state === 'pause') {
@@ -98,12 +98,15 @@ addEventListener('pointerdown', (e) => {
   M.x = e.clientX;
   M.y = e.clientY;
   M.touch = e.pointerType === 'touch';
+  const wasPlay = state === 'play';
   if (e.button === 2) {
     if (state === 'play') M.r = true;
     return;
   }
   if (e.button !== 0) return;
-  if (press()) return;
+  // menus answer to their buttons. a stray click must never start or restart a night
+  if (state === 'cut' || state === 'pause') press();
+  if (state !== 'play' || !wasPlay) return;
   if (M.touch) {
     M.down = true;
     M.tt = 0;

@@ -143,7 +143,9 @@ function reset(from) {
 let check = null,
   bossDone = false;
 // every way into a wave comes through here, so scenes always play before the fight starts
+let told = false; // a scene has just named what is coming, so the banner need not
 function toWave() {
+  told = false;
   const next = wave + 1;
   if (!won && next <= LAST && next % 5 === 1 && next > 1) {
     check = { wave: next, bn: Array.from(bn) };
@@ -218,19 +220,11 @@ function nextWave() {
       b -= 1;
     }
   }
-  banner = wave % 5 === 0 ? BOSS[bossV()] : 'Wave ' + wave;
-  sub =
-    wave % 5 === 0
-      ? 'Wave ' + wave
-      : !won && wave % 5 === 1 && wave < LAST && wave !== 6
-        ? 'Act ' + ROMAN[act + 1] + '. ' + ACTS[act].name
-        : {
-            2: 'Archers shoot in straight lines',
-            3: 'Brutes take three cuts',
-            4: 'Leap over the ringing water',
-            6: 'Act II. Cut wardens from behind',
-          }[wave] || '';
-  banT = wave % 5 === 0 ? -0.6 : 0;
+  const bossWave = wave % 5 === 0,
+    lesson = { 2: 'Archers shoot in straight lines', 3: 'Brutes take three cuts', 4: 'Leap over the ringing water' }[wave];
+  banner = bossWave ? BOSS[bossV()] : 'Wave ' + wave;
+  sub = bossWave ? 'Wave ' + wave : !won && wave % 5 === 1 ? 'Act ' + ROMAN[act + 1] + '. ' + ACTS[act].name : (!told && lesson) || '';
+  banT = !bossWave ? 0 : told ? 9 : -0.6;
 }
 let uidN = 0;
 function spawnOne(ty) {
@@ -824,6 +818,7 @@ let usedStill = false,
   usedGraze = false,
   usedTurn = false,
   airHits = 0;
+let wasSheathing = false;
 function updPlayer(dt) {
   if (P.still > 0) {
     P.still -= dt;
@@ -846,7 +841,8 @@ function updPlayer(dt) {
   P.after = Math.max(0, P.after - dt);
   if (P.sheath <= 0 && !det.on) P.lotus = Math.max(0, P.lotus - dt);
   P.flash = Math.max(0, P.flash - dt * 3);
-  buf = det.on && buf > 0 ? Math.max(buf - dt, 0.08) : Math.max(0, buf - dt);
+  // a leap pressed too early waits for you to settle; it is never thrown away
+  buf = (det.on || P.cool > 0) && buf > 0 ? Math.max(buf - dt, 0.08) : Math.max(0, buf - dt);
   if (M.down) M.tt += dt;
   let mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0),
     my = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0);
@@ -867,6 +863,8 @@ function updPlayer(dt) {
   P.sq = Math.max(0, P.sq - dt * 5.5);
   if (P.land > 0.8 && P.dash < 0) P.flow = 0;
   const sheathing = (K.KeyE || M.r || PAD.hold || (M.down && M.tt >= 0.19)) && pend > 0;
+  if (sheathing && !wasSheathing) buf = 0; // the last thing you asked for wins
+  wasSheathing = sheathing;
   if (dirT > 0) {
     dirT -= dt;
     if (dirT <= 0) wantDash(false);

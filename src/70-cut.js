@@ -70,6 +70,7 @@ function cutEnd() {
   strike();
   cut = null;
   seen[c.id] = 1;
+  told = !skipped && c.s.shots.some((d) => d.name);
   try {
     localStorage.setItem('stillwater.seen', JSON.stringify(seen));
   } catch (e) {}

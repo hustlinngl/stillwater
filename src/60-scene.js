@@ -227,7 +227,7 @@ function drawEnemy3(e, i, dt) {
     }
   }
   // how many cuts are left, only when it matters
-  if (e.hp > 1 && e.sink <= 0 && e.ty !== 4 && (mk || Math.hypot(e.x - P.x, e.y - P.y) < 190))
+  if (e.hp > 1 && e.sink <= 0 && e.ty !== 4 && state === 'play' && (mk || Math.hypot(e.x - P.x, e.y - P.y) < 190))
     for (let j = 0; j < e.hp; j++)
       scrap(e.x + (j - (e.hp - 1) / 2) * 12, TALL[e.ty] * s + 16, e.y, 3, 3, 0, j < e.cuts ? RED : 'hud', j < e.cuts ? 1 : 0.55);
 }
@@ -297,8 +297,9 @@ function drawPads3() {
     a.b.x2.scale.set(0.15 + 0.85 * o, 0.3 + 0.7 * o, 0.15 + 0.85 * o);
     a.b.x3.scale.setScalar(Math.max(0.01, 1 - o * 1.5));
     a.done();
-    a.group.visible = state !== 'title' && state !== 'extras';
-    if (p.cd <= 0 && a.group.visible) {
+    a.group.visible = view.title < 0.98;
+    a.u.uGone.value = clamp(view.title * 1.6, 0, 1);
+    if (p.cd <= 0 && view.title < 0.3) {
       const u = 0.5 + 0.5 * Math.sin(time * 1.6 + p.a);
       decal(2, p.x, p.y, 34 + u * 5, 34 + u * 5, 0, WHITE, 0, 0.42 - u * 0.22, 1.5);
     }
@@ -501,7 +502,9 @@ function drawWorld(dt) {
   GU.uInk.value = clamp(ink, 0, 1);
   GU.uArena.value = 1;
   const low = state === 'title' || state === 'extras' || state === 'dawn';
-  GU.uMoon.value.set(moon.x, moon.y, low ? 0 : moon.r);
+  // the pool opens as the camera comes up from the title, rather than appearing
+  view.pool += ((low ? 0 : 1) - view.pool) * damp(low ? 5 : 1.8, dt);
+  GU.uMoon.value.set(moon.x, moon.y, view.pool < 0.02 ? 0 : moon.r * view.pool);
   GU.uSun.value.set(0, low ? 0.2 : 0.17, low ? 0.115 : 0.1, 1);
   for (let i = 0; i < 24; i++) GU.uR.value[i].set(RP[i].x, RP[i].y, RP[i].r, Math.min(1.3, RP[i].w));
   camGame(dt);

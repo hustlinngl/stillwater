@@ -117,7 +117,7 @@ function hud() {
   g.textAlign = 'center';
   misty();
   for (const t of TX) {
-    if (!t.on) continue;
+    if (!t.on || (state === 'over' && overT > 1.2)) continue;
     const u = t.t / t.m,
       z = t.f * (narrow ? 0.78 : 1);
     project(t.x, 64, t.y, Q);
@@ -160,7 +160,10 @@ function hud() {
       label(BOONS[L.b][1], lx, Q.y - z * 0.4, 'hud', z * 0.74, 400, 0.85);
       g.globalAlpha = 1;
     }
-  if (det.on && det.frame) return; // no numbers inside a held breath
+  if (det.on && det.frame) {
+    hintA = 0; // a finished lesson does not come back
+    return; // no numbers inside a held breath
+  }
   if (state === 'over' || omen > 0) return;
   g.globalAlpha = hudA;
   if (hudA < 0.02) return;

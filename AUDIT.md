@@ -1,6 +1,6 @@
 # Stillwater audit
 
-**Right now:** finished, 23 December 2026. 19 problems found, 19 fixed.
+**Right now:** finished, 23 December 2026. Two passes, 27 problems found, 27 fixed.
 
 This file always describes the latest version of the game.
 
@@ -9,13 +9,14 @@ This file always describes the latest version of the game.
 | Check | Result |
 | --- | --- |
 | Look: every screen, on desktop, phone upright and phone sideways | Clean after 13 fixes |
+| Motion: opening, leap, finisher, boss entrance, lanterns, death, frame by frame | Clean after 5 fixes |
 | Words: anything confusing on screen | Clean after 3 fixes |
-| Controls: mouse, keyboard only, touch, gamepad | All pass. The gamepad was simulated |
+| Controls: mouse, keyboard only, touch, gamepad | All pass after 3 fixes. The gamepad was simulated |
 | Speed: 17 enemies on screen | 0.3 ms of script per frame, out of 16.7 available |
 | Memory: a minute of heavy play | No growth |
 | Sound: all three acts | No clipping, loudest peak at -6 dB |
 | Code: leftovers and unused parts | None left |
-| Balance: 791 full nights played by bots | Nonstop leaping wins 7%, careful play wins 97 to 98% |
+| Balance: 733 full nights played by bots | Nonstop leaping wins 6%, careful play wins 90 to 99% |
 
 ## Problems
 
@@ -40,6 +41,19 @@ This file always describes the latest version of the game.
 | 17 | Phone: the middle lantern's name could land on top of the traveller | Medium | Fixed |
 | 18 | Phone: near the side of the lake, one of the three lanterns was off screen | Serious | Fixed |
 | 19 | Dead code and uneven formatting left from the rebuild | Code | Fixed |
+
+### Second pass, watching the game move
+
+| # | Problem | How bad | Status |
+| --- | --- | --- | --- |
+| 20 | A leap pressed while your cuts were still settling was ignored | Serious | Fixed: it waits, then happens |
+| 21 | A panicked click as you died restarted from wave 1, before the results or the retry button showed | Serious | Fixed: only the buttons restart |
+| 22 | A stray click anywhere on the title started a new night | Medium | Fixed |
+| 23 | A flower and the moon pool popped in under the traveller when play began | Small | Fixed: they fade and open |
+| 24 | A boss's name was shown twice, once in the scene and again right after | Small | Fixed. The same goes for tips |
+| 25 | A finished hint came back for a moment after a finisher | Small | Fixed |
+| 26 | "Cuts lost" and health dots stayed on screen behind the results | Small | Fixed |
+| 27 | Wave 6 mixed the name of the act with a tip | Small | Fixed: "Act II. Rain", like the other acts |
 
 ## Not checked, needs a person
 
