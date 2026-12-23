@@ -190,6 +190,16 @@ function hud() {
       g.fill();
     }
   }
+  if (run.coin) {
+    const x = left + 12 + P.max * 23,
+      y = top + 8;
+    g.strokeStyle = g.fillStyle = hudC(0.8);
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.arc(x, y, 7, 0, TAU);
+    g.stroke();
+    g.fillRect(x - 2, y - 2, 4, 4);
+  }
   if (P.ward > 0) {
     g.textAlign = 'left';
     label('Steady hand', left, top + 40, 'hud', 15, 500, 0.8);

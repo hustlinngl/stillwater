@@ -12,6 +12,7 @@ A fast sword game on still water. Nothing you cut falls until you put the sword 
 | `src/00-util.js` | constants, colours of the interface, acts |
 | `src/10-audio.js` | all sound, synthesised live |
 | `src/20-state.js` | enemies, lanterns, player, pools |
+| `src/25-progress.js` | what is kept between nights: people carried across, keepsakes, nights |
 | `src/30-input.js` | mouse, keyboard, touch, gamepad |
 | `src/40-sim.js` | combat, waves, bosses. No drawing |
 | `src/50-gfx.js` | three.js renderer, weather palettes (`PALS`), water, light |
@@ -32,17 +33,23 @@ The one colour rule: white is the player, red is danger. Nothing harmless is all
 - A cut stops an attack that is still being raised. Once an enemy glows red, the blow is coming.
 - Rings can always be leapt over, and a leap cuts arrows out of the air.
 
+## Progress
+
+Everyone you cut down is carried across, and the count of four hundred is kept between nights. It brings eight more lanterns, a keepsake from each boss, five nights and a last ending. The save lives in the browser under `stillwater.progress`.
+
+`npm test` checks every part of it, including damaged and older saves.
+
 ## Balance
 
-`npm run bots` plays whole nights with the picture off. It needs Playwright with Chromium.
+`npm run bots` plays whole nights with the picture off. Both commands need Playwright with Chromium.
 
-| Bot | What it does | Nights won before | Nights won now |
-| --- | --- | --- | --- |
-| spam | leaps at the nearest enemy, never looks at an attack | 42% of 180 | 8% of 2,555 |
-| careful | same speed, reads the red first | 100% of 115 | 96% of 280 |
-| slow | careful, with 0.4 s between leaps | 100% of 112 | 95% of 276 |
+| Bot | What it does | Before the timing rules | New player | Everything unlocked |
+| --- | --- | --- | --- | --- |
+| spam | leaps at the nearest enemy, never looks at an attack | 42% | 4% | 3% |
+| careful | same speed, reads the red first | 100% | 94% | 94% |
+| slow | careful, with 0.4 s between leaps | 100% | 89% | 91% |
 
-The careful bots see every attack perfectly, so they show that the game is fair, not that it is easy.
+On night V careful play wins about 60 to 80%. The careful bots see every attack perfectly, so they show that the game is fair, not that it is easy. They pick lanterns at random.
 
 ## Credits
 

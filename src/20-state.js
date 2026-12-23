@@ -166,8 +166,17 @@ const BOONS = [
   ['Long Breath', 'Stillness lasts longer'],
   ['Twin Edge', 'First cut is doubled'],
   ['Slipstream', 'Dodges fill the moon'],
+  // the later ones: they change how you play, and turn up as more people are carried across
+  ['Featherweight', 'Held cuts weigh a third less'],
+  ['Wide Return', 'Turning a blow cuts those nearby'],
+  ['Firm Grip', 'Keep half your cuts when hit'],
+  ['Returned Arrow', 'Arrows you cut fly back'],
+  ['Open Water', 'Farther leaps, no stumble on a miss'],
+  ['Second Bloom', 'Lotuses return sooner, fill the moon'],
+  ['First Step', 'Untouchable just after a sheathe'],
+  ['High Water', 'Six cuts held: leap a third farther'],
 ];
-const BMAX = [4, 3, 3, 2, 2, 3, 3, 2, 3, 2, 1, 2];
+const BMAX = [4, 3, 3, 2, 2, 3, 3, 2, 3, 2, 1, 2, 2, 2, 1, 1, 1, 2, 1, 2];
 const bn = new Uint8Array(BOONS.length);
 
 const P = {
@@ -213,6 +222,8 @@ const P = {
   blink: 0,
   p0: 0,
   graze: false,
+  first: false, // the next leap is the first since a sheathe
+  safe: false, // this leap cannot be touched
   calm: false,
   line: LN[0],
 };

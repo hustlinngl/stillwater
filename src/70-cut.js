@@ -12,7 +12,7 @@ try {
   cutsOn = localStorage.getItem('stillwater.scenes') !== '0';
   seen = JSON.parse(localStorage.getItem('stillwater.seen') || '{}') || {};
   check = JSON.parse(localStorage.getItem('stillwater.check') || 'null');
-  if (check && !(check.wave > 1 && Array.isArray(check.bn) && check.bn.length === BOONS.length)) check = null;
+  if (check && !(check.wave > 1 && Array.isArray(check.bn) && check.bn.length <= BOONS.length)) check = null;
 } catch (e) {
   check = null;
 }
@@ -70,6 +70,11 @@ function cutEnd() {
   strike();
   cut = null;
   seen[c.id] = 1;
+  if (c.id === 'last') {
+    prog.done = 1;
+    prog.across = SOULS;
+    keep();
+  }
   told = !skipped && c.s.shots.some((d) => d.name);
   try {
     localStorage.setItem('stillwater.seen', JSON.stringify(seen));
@@ -156,6 +161,7 @@ function cutDraw(dt) {
             ? 0
             : 1;
         o.b.wep.scale.set(b > 0.03 ? 1 : 0.001, b > 0.03 ? 1 : 0.001, Math.max(0.001, b));
+        o.b.x1.scale.setScalar(a.hide === 'x1' ? 0.001 : 1);
       } else o.b.wep.scale.setScalar(a.hide ? 0.001 : 1);
       o.place(a.p[0] + mv[0] * t, a.p[1] + mv[1] * t + bob + up, a.p[2] + mv[2] * t, (a.r || 0) * D2R, a.s || 1, 1, dt);
       if (a.bob) o.root.rotation.z = Math.sin(time * 0.7) * 0.012;
@@ -205,7 +211,9 @@ function cutDraw(dt) {
       stroke(x, y, z, x + 1.4, y + 20, z, 0.16, WHITE, 2, 0.4);
     }
   villageS.visible = !!d.env;
-  roofs.gone.value = gate.gone.value = 0;
+  roofs.gone.value = gate.gone.value = lights.gone.value = 0;
+  villageS.children[2].visible = !!d.lights;
+  setLights(d.lights || 0);
   for (const b of [strokes, decals, scraps]) b.flush();
   R3.info.reset();
   lens3.material.uniforms.uHurt.value = 0;

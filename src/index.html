@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Stillwater</title>
-<meta name="claude:search" content="Stillwater is a fast, minimal sword action game on a flooded valley. You leap through masked figures standing on still water, and nothing you cut falls until you put the sword away. Quiet 3D scenes in mist, rain and red sun, a cinematic for every character, three bosses, fifteen waves. Mouse, keyboard, touch or gamepad.">
+<meta name="claude:search" content="Stillwater is a fast, minimal sword action game on a flooded valley. You leap through masked figures standing on still water, and nothing you cut falls until you put the sword away. Quiet 3D scenes in mist, rain and red sun, a cinematic for every character, three bosses, fifteen waves, and four hundred people to carry across over many nights. Mouse, keyboard, touch or gamepad.">
 <style>
 /*FONTS*/
 :root{--ink:#14171c;--red:#e02a2f;--fog:#d3dbdf}
@@ -39,11 +39,29 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-ra
 #over,#dawn{justify-content:flex-end;background:linear-gradient(0deg,rgba(236,240,242,.94) 12%,rgba(236,240,242,0) 62%)}
 #dawn{background:linear-gradient(0deg,rgba(246,226,217,.94) 12%,rgba(246,226,217,0) 62%)}
 body.night #over{background:linear-gradient(0deg,rgba(61,67,103,.94) 12%,rgba(61,67,103,0) 62%)}
-#extras{background:rgba(236,240,242,.9);overflow:auto;touch-action:pan-y;gap:26px}
+#title{background:linear-gradient(0deg,rgba(255,255,255,.5) 3%,rgba(255,255,255,0) 34%)}
+#extras,#lake{background:rgba(236,240,242,.96);overflow:auto;touch-action:pan-y;gap:26px}
+#lake{gap:0}#lake.on{pointer-events:auto}
 #extras.on{pointer-events:auto}
 #reel{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 40px;width:100%;max-width:1100px}
 #reel button{font-size:21px;min-height:58px;border-bottom:1px solid rgba(20,23,28,.18);transition:padding .25s,border-color .25s}
 #reel button:hover{padding-left:10px;border-color:var(--ink)}
+.tale{margin-top:12px;font-size:clamp(17px,1.4vw,21px);line-height:1.45}
+.tale p+p{font-weight:600}
+h3{font-size:16px;font-weight:600;margin:34px 0 4px}
+#lSub{font-size:19px;opacity:.72;margin-top:6px}
+#souls{display:grid;grid-template-columns:repeat(50,1fr);gap:7px;width:100%;max-width:850px;margin-top:26px}
+#souls i{aspect-ratio:1;border-radius:50%;background:rgba(20,23,28,.13)}
+#souls .on{background:var(--ink)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 34px;width:100%;max-width:1100px}
+.picks>*{display:flex;flex-direction:column;gap:1px;min-height:66px;padding:10px 0 11px;border-bottom:1px solid rgba(20,23,28,.18);font-size:16px}
+.picks b{font-weight:600;font-size:19px}.picks span{opacity:.72}
+.picks .blank{opacity:.42}
+.picks button{position:relative;transition:padding .25s,border-color .25s}
+.picks button:hover,.picks [aria-pressed=true]{padding-left:22px;border-color:var(--ink)}
+.picks [aria-pressed=true]::before{content:"";position:absolute;left:0;top:19px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+#nights{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+#lake .row{margin-top:30px;padding-bottom:10px}
 #skip{position:fixed;right:max(28px,env(safe-area-inset-right));top:max(22px,env(safe-area-inset-top));min-height:44px;padding:0 6px;opacity:.6;z-index:3;transition:opacity .2s}
 #skip:hover{opacity:1}
 body.night #skip,body.night #over,body.night #title{color:#fff}
@@ -53,7 +71,8 @@ body.night #pauseBtn{color:#fff}
 #moonBtn{position:fixed;bottom:env(safe-area-inset-bottom);right:env(safe-area-inset-right);width:100px;height:100px}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #nogl{position:fixed;inset:auto 24px 24px;z-index:5}
-@media(max-width:600px){.stats{display:grid;grid-template-columns:auto auto;justify-content:start}}
+@media(max-width:600px),(max-height:520px){#title .go{flex-basis:100%}#title .go::after{right:auto;width:5em}}
+@media(max-width:600px){#souls{grid-template-columns:repeat(25,1fr);gap:6px}.stats{display:grid;grid-template-columns:auto auto;justify-content:start}}
 @media(hover:none){.desk{display:none!important}}
 @media(hover:hover){.touch{display:none!important}}
 @media(max-height:520px){h1{font-size:19vh}h2{font-size:15vh}.stats{margin:10px 0;gap:6px 34px}.stats b{font-size:22px}.screen{padding-top:20px;padding-bottom:20px}#pause,#extras{gap:12px}}
@@ -71,7 +90,7 @@ body.night #pauseBtn{color:#fff}
 <section class="screen on" id="title">
   <h1>STILLWATER</h1>
   <div class="foot">
-    <div class="row"><button class="go" data-go type="button">Begin</button><button id="resumeAct" type="button" hidden>Continue</button><button id="scenes" type="button">Scenes</button></div>
+    <div class="row"><button class="go" id="begin" data-go type="button">Begin</button><button id="resumeAct" type="button" hidden>Continue</button><button id="across" type="button" hidden></button><button id="scenes" type="button">Scenes</button></div>
     <dl class="keys desk">
       <div><dt>Click</dt><dd>leap and cut</dd></div>
       <div><dt>Hold E</dt><dd>sheathe</dd></div>
@@ -92,30 +111,45 @@ body.night #pauseBtn{color:#fff}
     <button id="sound" type="button">Sound: on</button>
     <button id="music" type="button">Music: on</button>
     <button id="cuts" type="button">Scenes: on</button>
+    <button id="leave" type="button">Leave</button>
   </div>
 </section>
 <section class="screen" id="over">
   <h2 id="oTitle">Drowned</h2>
+  <div class="tale" id="oTale"></div>
   <div class="stats">
     <div><b id="oScore">0</b><span>Score</span></div>
     <div><b id="oBest">0</b><span>Best</span></div>
     <div><b id="oCuts">0</b><span>Most cuts held</span></div>
     <div><b id="oWave">1</b><span>Wave</span></div>
   </div>
-  <div class="row"><button class="go" data-go type="button">Try again</button><button id="fromAct" type="button" hidden>Retry</button></div>
+  <div class="row"><button class="go" data-go type="button">Try again</button><button id="fromAct" type="button" hidden>Retry</button><button id="oLeave" type="button">Leave</button></div>
 </section>
 <section class="screen" id="dawn">
   <h2>Morning</h2>
+  <div class="tale" id="dTale"></div>
   <div class="stats">
     <div><b id="dScore">0</b><span>Score</span></div>
     <div><b id="dCuts">0</b><span>Most cuts held</span></div>
   </div>
-  <div class="row"><button class="go" data-go type="button">Keep going</button></div>
+  <div class="row"><button class="go" data-go type="button">Keep going</button><button id="dLeave" type="button">Leave</button></div>
 </section>
 <section class="screen" id="extras">
   <h2>Scenes</h2>
   <div id="reel"></div>
   <div class="row"><button class="go" id="back" type="button">Back</button></div>
+</section>
+<section class="screen" id="lake">
+  <h2 id="lCount">0 of 400</h2>
+  <p id="lSub">carried across</p>
+  <div id="souls" aria-hidden="true"></div>
+  <h3>Take one with you</h3>
+  <div class="picks" id="kept"></div>
+  <h3>Choose the night</h3>
+  <div class="picks" id="nights"></div>
+  <h3>Lanterns found on the way</h3>
+  <div class="picks" id="lamps"></div>
+  <div class="row"><button class="go" id="lakeBack" type="button">Back</button><button id="wipe" type="button">Start over</button></div>
 </section>
 <script>
 /*CODE*/

@@ -1,11 +1,12 @@
 {
   "name": "stillwater",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A fast, minimal sword game on still water. Nothing you cut falls until you put the sword away.",
   "scripts": {
     "build": "./build.sh",
-    "bots": "node tools/bots.js"
+    "bots": "node tools/bots.js",
+    "test": "node tools/test-progress.js"
   },
   "dependencies": {
     "@fontsource/hanken-grotesk": "^5.3.1",

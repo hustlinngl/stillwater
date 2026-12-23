@@ -93,7 +93,7 @@ addEventListener('pointermove', (e) => {
   M.y = e.clientY;
 });
 addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button,#extras')) return;
+  if (e.target.closest('button,#extras,#lake')) return;
   e.preventDefault();
   M.x = e.clientX;
   M.y = e.clientY;
@@ -205,7 +205,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function show(id) {
-  for (const s of ['title', 'pause', 'over', 'dawn', 'extras']) $(s).classList.toggle('on', s === id);
+  for (const s of ['title', 'pause', 'over', 'dawn', 'extras', 'lake']) $(s).classList.toggle('on', s === id);
   $('pauseBtn').hidden = $('moonBtn').hidden = state !== 'play';
   $('skip').hidden = state !== 'cut';
 }

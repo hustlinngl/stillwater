@@ -93,7 +93,10 @@ function reset(from) {
   P.vx = P.vy = 0;
   P.ax = 1;
   P.ay = 0;
-  P.max = P.hp = 4;
+  startRun(from);
+  waveS = '';
+  P.max = P.hp = run.night >= 3 ? 3 : 4;
+  P.first = P.safe = false;
   P.inv = 1;
   P.cool = 0;
   P.dash = -1;
@@ -132,7 +135,7 @@ function reset(from) {
   if (from) {
     wave = from.wave - 1;
     bn.set(from.bn);
-    P.max = P.hp = 4 + bn[6];
+    P.max = P.hp = P.max + bn[6];
   }
   state = 'play';
   show('');
@@ -148,12 +151,17 @@ function toWave() {
   told = false;
   const next = wave + 1;
   if (!won && next <= LAST && next % 5 === 1 && next > 1) {
-    check = { wave: next, bn: Array.from(bn) };
+    check = { wave: next, bn: Array.from(bn), night: run.night };
     try {
       localStorage.setItem('stillwater.check', JSON.stringify(check));
     } catch (e) {}
   }
   const go = () => {
+    if (run.ring) {
+      // the Emperor's ring: one lantern before anything has happened
+      run.ring = false;
+      return offerBoons();
+    }
     nextWave();
     S.wave();
   };
@@ -170,10 +178,14 @@ function nextWave() {
   spT = wave === 1 ? 0.9 : 0.6;
   bossDone = false;
   P.ward = bn[7];
+  if (run.carry === BELL && wave % 5 === 1) {
+    P.moon = 1;
+    S.full();
+  }
   waveS = won ? 'Wave ' + wave : 'Wave ' + wave + ' of ' + LAST;
   act = won ? 3 : Math.min(2, Math.floor((wave - 1) / 5));
   for (let i = 0; i < EC.length; i++) EC[i].on = false;
-  let b = 2.4 + wave * 2.5;
+  let b = (2.4 + wave * 2.5) * (run.night >= 4 ? 1.25 : 1);
   const put = (t) => {
     if (spN < spawn.length) spawn[spN++] = t;
   };
@@ -254,7 +266,7 @@ function spawnOne(ty) {
   e.x = x;
   e.y = y;
   e.vx = e.vy = 0;
-  e.hp = ty === 4 ? T.hp + (wave / 5 - 1) * 5 : T.hp + (wave > 7 ? Math.floor(((wave - 4) / 4) * rnd(0.4, 1)) : 0);
+  e.hp = ty === 4 ? bossMax() : T.hp + (wave > 7 ? Math.floor(((wave - 4) / 4) * rnd(0.4, 1)) : 0);
   e.cuts = 0;
   e.st = RISE;
   e.t = 0;
@@ -300,6 +312,8 @@ function dawn() {
   state = 'dawn';
   overT = 0;
   saveBest();
+  nightWon();
+  $('dTale').innerHTML = taleHTML();
   S.boon();
   S.bell();
   P.hp = P.max;
@@ -311,6 +325,7 @@ function dawn() {
   dropKeys();
 }
 function offerBoons() {
+  keep();
   phase = 'boon';
   phT = 0;
   const narrow = VW < 1000,
@@ -319,16 +334,21 @@ function offerBoons() {
     cx = clamp(P.x, -AW + edge, AW - edge),
     above = P.y - 210 > -AH + 70 + lift,
     cy = above ? P.y - 210 : P.y + 225;
-  let a = -1,
-    b = -1;
+  // one of the three may be a later lantern, never more: finding new ones must not crowd out the old.
+  // one you have only just found is always there
+  const late = BOONS.map((_, k) => k).filter((k) => k >= FIRST_LATE && lampOpen(k) && bn[k] < BMAX[k]),
+    slot = Math.floor(Math.random() * 3),
+    found = prog.fresh.length
+      ? prog.fresh.shift()
+      : late.length && Math.random() < 0.7
+        ? late[Math.floor(Math.random() * late.length)]
+        : -1,
+    offer = [];
   for (let i = 0; i < 3; i++) {
-    let k,
+    let k = i === slot ? found : -1,
       tries = 0;
-    do {
-      k = Math.floor(Math.random() * BOONS.length);
-    } while (k === a || k === b || (tries++ < 90 && bn[k] >= BMAX[k]));
-    if (i === 0) a = k;
-    else if (i === 1) b = k;
+    while (k < 0 || offer.includes(k) || (k < FIRST_LATE && bn[k] >= BMAX[k] && tries++ < 90)) k = Math.floor(Math.random() * FIRST_LATE);
+    offer.push(k);
     const L = LAN[i];
     L.on = true;
     L.x = cx + (i - 1) * (narrow ? 186 : 330);
@@ -358,6 +378,37 @@ function takeBoon(L) {
 }
 
 /* ───────────── combat ───────────── */
+// a stroke that is not a leap: drawn from one point to another and held with the rest
+function strokeTo(x0, y0, x1, y1) {
+  const l = LN[(lnI = (lnI + 1) % LN.length)];
+  l.on = true;
+  l.x0 = x0;
+  l.y0 = y0;
+  l.x1 = x1;
+  l.y1 = y1;
+  l.t = 0;
+  l.rel = -1;
+  l.bad = l.gold = false;
+}
+function returnArrow(a) {
+  let to = null,
+    d = 1e9;
+  for (const e of E) {
+    if (!e.on || e.ty !== 1 || e.st === DOOM || e.st === RISE || e.cuts >= e.hp) continue;
+    const q = Math.hypot(e.x - a.x, e.y - a.y);
+    if (q < d) {
+      d = q;
+      to = e;
+    }
+  }
+  if (!to) return;
+  to.cuts++;
+  to.hit = 1;
+  to.heat = 0;
+  to.ang = Math.atan2(to.y - a.y, to.x - a.x);
+  P.drawn = true;
+  strokeTo(a.x, a.y, to.x, to.y);
+}
 function sweep(x0, y0, x1, y1, ang, id, gold) {
   let hits = 0;
   const wd = 26 * (1 + 0.4 * bn[2]) * (gold ? 1.35 : 1);
@@ -378,6 +429,7 @@ function sweep(x0, y0, x1, y1, ang, id, gold) {
       sAt(a.x, 'clang');
       sparks(a.x, a.y, CH, 9, ang);
       hitstop(0.03);
+      if (bn[15]) returnArrow(a);
     }
   }
   return hits;
@@ -437,7 +489,7 @@ function hurt(dx, dy, air) {
     P.dead ||
     det.on ||
     omen > 0 ||
-    (P.dash >= 0 && (P.graze || !air)) ||
+    (P.dash >= 0 && (P.safe || !air)) ||
     state !== 'play' ||
     phase !== 'fight'
   )
@@ -459,7 +511,13 @@ function hurt(dx, dy, air) {
   }
   const midair = P.dash >= 0;
   P.hp--;
-  P.inv = 1.5;
+  const spent = P.hp <= 0 && run.coin;
+  if (spent) {
+    run.coin = false;
+    P.hp = 1;
+    text(P.x, P.y - 100, 'The coin is spent', F34, TXT, 1.8, 24);
+  }
+  P.inv = spent ? 2.4 : 1.5;
   P.blink = 1.4;
   P.recoil = 0.24;
   P.vx = dx * 620;
@@ -478,12 +536,14 @@ function hurt(dx, dy, air) {
   kick(dx, dy, 520);
   ripple(P.x, P.y, 3);
   splash(P.x, P.y, 22, 300);
-  if (pend > 0) text(P.x, P.y - 100, pend + (pend === 1 ? ' cut lost' : ' cuts lost'), F34, RED, 1.3);
+  const had = pend;
   if (midair) {
     airHits++;
     text(P.x, P.y - 100, 'Hit in the air', F34, RED, 1.5, -24);
   }
-  for (let i = 0; i < E.length; i++) if (E[i].on) E[i].cuts = 0;
+  // Firm Grip: every other wounded enemy keeps its cuts
+  let grip = 0;
+  for (const e of E) if (e.on && e.cuts && !(bn[14] && grip++ % 2 === 0)) e.cuts = 0;
   for (let i = 0; i < LN.length; i++)
     if (LN[i].on && LN[i].rel < 0) {
       LN[i].rel = 0;
@@ -491,7 +551,9 @@ function hurt(dx, dy, air) {
     }
   for (let i = 0; i < EC.length; i++) EC[i].on = false;
   pend = 0;
-  P.drawn = false;
+  for (const e of E) if (e.on) pend += e.cuts;
+  if (had > pend) text(P.x, P.y - 100, had - pend + (had - pend === 1 ? ' cut lost' : ' cuts lost'), F34, RED, 1.3);
+  P.drawn = pend > 0;
   pushBack(420);
   if (P.hp <= 0) {
     P.dead = true;
@@ -503,6 +565,8 @@ function hurt(dx, dy, air) {
     petals(P.x, P.y - 10, 60, Math.atan2(dy, dx));
     const sc = Math.round(score),
       rec = saveBest();
+    keep();
+    $('oTale').innerHTML = taleHTML();
     $('oTitle').textContent = rec && sc > 0 ? 'New best' : 'Drowned';
     $('oScore').textContent = sc.toLocaleString('en');
     $('oBest').textContent = best.toLocaleString('en');
@@ -599,15 +663,17 @@ function finishSheathe() {
         e.cuts += n;
         pend += n;
       }
-      const l = LN[(lnI = (lnI + 1) % LN.length)];
-      l.on = true;
-      l.x0 = P.x;
-      l.y0 = P.y;
-      l.x1 = e.x;
-      l.y1 = e.y;
-      l.t = 0;
-      l.rel = -1;
-      l.bad = l.gold = false;
+      strokeTo(P.x, P.y, e.x, e.y);
+      if (bn[13])
+        for (const q of E) {
+          if (!q.on || q === e || q.st === DOOM || q.st === RISE || q.st === UNDER || q.cuts >= q.hp) continue;
+          if (Math.hypot(q.x - e.x, q.y - e.y) > 90 + 70 * bn[13]) continue;
+          q.cuts++;
+          q.hit = 1;
+          q.ang = Math.atan2(q.y - e.y, q.x - e.x);
+          pend++;
+          strokeTo(e.x, e.y, q.x, q.y);
+        }
     }
   if (calm) for (const a of AR) a.on = false;
   det.free = P.still > 0;
@@ -655,7 +721,7 @@ function finishSheathe() {
   det.i = 0;
   det.gap = 0;
   det.t = -(0.1 + Math.min(0.75, pend * 0.06) + (calm ? 0.22 : 0) + (pend >= 6 ? 0.2 : 0));
-  det.mult = pend * (inMoon ? 2 : 1) * (calm ? 2 : 1);
+  det.mult = pend * (inMoon ? 2 : 1) * (calm ? 2 : 1) * nightWorth();
   det.px = P.x;
   det.py = P.y;
   det.frame = big;
@@ -701,6 +767,8 @@ function pop(e, i) {
   hitstop(last ? 0.1 : 0.016);
   if (c >= e.hp) {
     det.kills++;
+    carryAcross();
+    if (e.ty === 4) keepsake(bossV());
     if (!det.free) charge(0.04);
     det.base += T.val;
     e.on = false;
@@ -763,6 +831,8 @@ const tide = (c) => {
 const relit = () => Math.min(14, 6 + Math.floor(wave / 3)); // kills in one sheathe that restore a life
 function endDet() {
   det.on = false;
+  P.first = true;
+  if (bn[18]) P.inv = Math.max(P.inv, 0.8);
   const gain = Math.round(det.base * det.mult);
   score += gain;
   P.inv = Math.max(P.inv, 0.3);
@@ -881,6 +951,8 @@ function updPlayer(dt) {
     buf = 0;
     P.p0 = pend;
     P.graze = phase === 'fight' && threatened();
+    P.safe = P.graze || (P.first && bn[18] > 0);
+    P.first = false;
     if (P.graze) {
       usedGraze = true;
       charge(0.03 + 0.1 * bn[11]);
@@ -990,7 +1062,7 @@ function updPlayer(dt) {
 }
 // where the leap being aimed would be struck on the way, or null if it gets through
 function leapRisk(L) {
-  if (phase !== 'fight' || P.still > 0 || threatened()) return null;
+  if (phase !== 'fight' || P.still > 0 || threatened() || (P.first && bn[18])) return null;
   const dur = 0.12 + (0.075 * L.len) / 300,
     at = (t) => {
       const u = clamp(t / dur, 0, 1),
@@ -1019,12 +1091,13 @@ function leapRisk(L) {
   return null;
 }
 const SKID = 230 / 7; // how far a landing slides
-const leapRange = () => 300 * (1 + 0.18 * bn[0]) * (1 + 0.06 * P.flow) * (P.lotus > 0 ? 1.45 : 1);
+const leapRange = () =>
+  300 * (1 + 0.18 * bn[0] + 0.1 * bn[16]) * (1 + 0.06 * P.flow) * (P.lotus > 0 ? 1.45 : 1) * (pend >= 6 ? 1 + 0.33 * bn[19] : 1);
 const LOTUS_TIME = 1.1, // how long a lotus keeps your next leap charged
   LOTUS_CD = 3.5; // how long a cut lotus takes to bloom again
 // leaping through or onto an open lotus: no stop, no pull on your aim
 function bloom(p, ang) {
-  p.cd = LOTUS_CD;
+  p.cd = LOTUS_CD / (1 + 0.7 * bn[17]);
   p.dip = 1;
   usedPad = true;
   P.bloom = true; // touchDown() waives the cooldown
@@ -1032,7 +1105,7 @@ function bloom(p, ang) {
   P.inv = Math.max(P.inv, 0.22);
   P.flow = Math.min(5, P.flow + 1);
   P.land = 0;
-  charge(0.05);
+  charge(0.05 + 0.08 * bn[17]);
   S.spring();
   petals(p.x, p.y - 8, 18, ang);
   goldRing(p.x, p.y, 120);
@@ -1095,7 +1168,7 @@ function planLeap(mouse, wx, wy, mx, my) {
   return o;
 }
 // every cut you hold weighs on the next landing. sheathing makes you light again
-const heft = () => Math.min(0.5, 0.04 + pend * 0.05);
+const heft = () => Math.min(0.5, 0.04 + pend * 0.05 * Math.pow(0.67, bn[12]));
 function touchDown(ang) {
   P.dash = -1;
   P.z = 0;
@@ -1104,7 +1177,7 @@ function touchDown(ang) {
   P.after = 0.14;
   if (P.graze) P.inv = Math.max(P.inv, 0.09);
   const f = P.flow;
-  P.heft = P.cool = P.bloom ? 0 : P.graze ? 0.04 : Math.max(P.hits ? 0.04 : 0.2, heft());
+  P.heft = P.cool = P.bloom ? 0 : P.graze ? 0.04 : Math.max(P.hits || bn[16] ? 0.04 : 0.2, heft());
   if (P.bloom) P.inv = Math.max(P.inv, 0.22);
   P.vx = P.dx * 230;
   P.vy = P.dy * 230;
@@ -1161,7 +1234,9 @@ function updEcho(dt) {
     }
   }
 }
-const bossMax = () => TY[4].hp + (wave / 5 - 1) * 5;
+const bossMax = () => TY[4].hp + (wave / 5 - 1) * 5 + (run.night >= 5 ? 5 : 0);
+// a boss past the halfway mark, or any boss on the fifth night
+const raging = (e) => run.night >= 5 || e.hp < bossMax() * 0.55;
 // below the surface: the drowned going home, or the Ferryman coming for you
 function under(e, dt) {
   e.sink = Math.min(1, e.sink + dt * 2.8);
@@ -1239,7 +1314,7 @@ function ringFrom(x, y, max, r0) {
 function bossCast(e) {
   if (e.atk === 4) {
     sAt(e.x, 'slam');
-    const n = 5 + (e.hp < bossMax() * 0.55 ? 3 : 0);
+    const n = 5 + (raging(e) ? 3 : 0);
     for (let i = 0; i < n; i++) {
       const a = rnd(0, TAU),
         o = i === 0 ? 0 : rnd(-230, 230),
@@ -1258,7 +1333,7 @@ function bossCast(e) {
     sAt(e.x, 'slam');
     splash(e.x, e.y, 20, 260);
     const a = Math.atan2(e.ay, e.ax),
-      n = e.hp < bossMax() * 0.55 ? 5 : 3;
+      n = raging(e) ? 5 : 3;
     for (let i = 0; i < n; i++) lane(e.x, e.y, a + (i - (n - 1) / 2) * 0.42, 900, 34, 0.5, 0.05 * Math.abs(i - (n - 1) / 2), false);
   }
 }
@@ -1294,7 +1369,7 @@ function updEnemies(dt) {
       if (e.st === WIND && e.cuts === 0) winding++;
     }
   }
-  const tokens = 2 + Math.floor(wave / 3),
+  const tokens = 2 + Math.floor(wave / 3) + (run.night >= 2 ? 1 : 0),
     haste = 1 + Math.min(0.5, Math.max(0, wave - 3) * 0.035);
   for (let i = 0; i < E.length; i++) {
     const e = E[i];
@@ -1369,7 +1444,7 @@ function updEnemies(dt) {
         if (e.ty === 4) {
           const r = Math.random(),
             v = bossV();
-          e.atk = bossMove(v, r, d, e.hp < bossMax() * 0.55);
+          e.atk = bossMove(v, r, d, raging(e));
           e.wind = [0.72, 1, 0.95, 0.85, 1.05, 1.15, 0.9][e.atk];
         } else e.wind = T.wind;
         e.wind /= (marked ? 1.12 : 1) * (1 + (haste - 1) * 0.7);
@@ -1528,7 +1603,7 @@ function updEnemies(dt) {
         for (let i = 0; i < EC.length; i++) EC[i].on = false;
         P.drawn = false;
         const out = !won && wave % 5 === 0 && !bossDone && ['ferryOut', 'tideOut', 'emperorOut'][bossV()],
-          then = wave === LAST && !won ? () => playScene('ending', dawn) : offerBoons;
+          then = wave === LAST && !won ? () => playScene(finale(), dawn) : offerBoons;
         bossDone = true;
         if (out) playScene(out, then);
         else then();
@@ -1563,7 +1638,7 @@ function tally() {
     ready = r;
   }
   inMoon = Math.hypot(P.x - moon.x, P.y - moon.y) < moon.r;
-  stake = Math.round(b * c * (inMoon ? 2 : 1));
+  stake = Math.round(b * c * (inMoon ? 2 : 1) * nightWorth());
 }
 function updFx(dt, raw) {
   for (let i = 0; i < PT.length; i++) {

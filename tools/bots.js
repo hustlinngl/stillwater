@@ -1,21 +1,28 @@
 // Balance test. Three bots play whole nights with the picture switched off.
-//   node tools/bots.js [seconds] [path to a src folder]
+//   node tools/bots.js [seconds] [path to a src folder] [profile]
+// profile: new (default), all (every lantern found), coin, bell, ring (all, plus that keepsake), 2 to 5 (all, on that night)
 // spam     leaps at the nearest enemy, sheathes at 6 cuts, never looks at an attack
 // careful  same hands, same speed, but reads the red before it leaps or sheathes
 // slow     careful, with 0.4 s between leaps instead of 0.16
 const { chromium } = require('playwright'),
-  fs = require('fs'),
-  os = require('os'),
   path = require('path'),
-  { execFileSync } = require('child_process');
-const root = path.join(__dirname, '..'),
-  secs = +process.argv[2] || 50,
-  src = path.resolve(process.argv[3] || path.join(root, 'src')),
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bots-'));
+  build = require('./page');
+const secs = +process.argv[2] || 50,
+  src = path.resolve(process.argv[3] || path.join(__dirname, '../src')),
+  profile = process.argv[4] || 'new';
 
 const BOT = `(kind, rt) => {
   R3.render = () => {}; cutsOn = false;
-  const LG = (window.LG = []); let rc = 0;
+  const LG = (window.LG = []);
+  window.AC = [];
+  const setUp = () => {
+    if (typeof prog === 'undefined') return;
+    keep = () => {};
+    prog = FRESH();
+    const p = '${profile}';
+    if (p === 'new') return;
+    Object.assign(prog, { across: 399, done: 0, open: 5, kept: [1, 1, 1], carry: ['coin', 'bell', 'ring'].indexOf(p), night: +p || 1 });
+  }; let rc = 0, pick = 0;
   // everything already on its way: when it arrives, and whether it touches a point
   const coming = () => {
     const o = [];
@@ -54,10 +61,10 @@ const BOT = `(kind, rt) => {
   };
   const through = (x, y) => { const d = Math.hypot(x - P.x, y - P.y) || 1, k = (d + 90) / d; return [P.x + (x - P.x) * k, P.y + (y - P.y) * k]; };
   window.bt = () => {
-    if (state !== 'play') { if (state === 'over') LG.push(wave); if (state === 'dawn') LG.push('won'); state = 'play'; reset(); state = 'play'; update(1 / 60); return; }
+    if (state !== 'play') { if (state === 'over') LG.push(wave); if (state === 'dawn') LG.push('won'); if (typeof run !== 'undefined' && state !== 'title') AC.push(run.across); setUp(); state = 'play'; reset(); state = 'play'; update(1 / 60); return; }
     K.KeyE = false; rc -= 1 / 60;
     const ready = P.dash < 0 && P.cool <= 0 && buf <= 0 && rc <= 0 && !det.on;
-    if (phase === 'boon') { const L = LAN[0]; if (L.t > 0.5 && ready) go(L.x, L.y); update(1 / 60); return; }
+    if (phase === 'boon') { if (LAN[0].t < 0.05) pick = Math.floor(Math.random() * 3); const L = LAN[pick]; if (L.t > 0.5 && ready) go(L.x, L.y); update(1 / 60); return; }
     const T = E.filter((e) => e.on && e.st !== 5 && e.st !== 6 && e.cuts < e.hp && !(e.st === 0 && e.t < 0.35)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
     if (kind === 'spam') {
       if (pend >= 6 || (!T.length && pend > 0)) K.KeyE = true;
@@ -79,23 +86,7 @@ const BOT = `(kind, rt) => {
 }`;
 
 (async () => {
-  const js = fs
-    .readdirSync(src)
-    .filter((f) => f.endsWith('.js'))
-    .sort()
-    .map((f) => fs.readFileSync(path.join(src, f), 'utf8'))
-    .join('\n');
-  const entry = path.join(root, 'build', 'bots-entry.js'),
-    out = path.join(dir, 'g.js');
-  fs.mkdirSync(path.dirname(entry), { recursive: true });
-  fs.writeFileSync(entry, js + '\nwindow.__bot=(k,r)=>(' + BOT + ')(k,r);');
-  execFileSync('npx', ['esbuild', entry, '--bundle', '--format=iife', '--target=es2020', '--log-level=error', '--outfile=' + out], {
-    cwd: root,
-  });
-  const html = fs
-    .readFileSync(path.join(src, 'index.html'), 'utf8')
-    .replace('/*CODE*/', () => 'requestAnimationFrame=()=>0;' + fs.readFileSync(out, 'utf8').replace(/<\/script/gi, '<\\/script'));
-  fs.writeFileSync(path.join(dir, 'g.html'), html);
+  const page = build(src, 'window.__bot=(k,r)=>(' + BOT + ')(k,r);');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const runs = await Promise.all(
     [
@@ -105,7 +96,7 @@ const BOT = `(kind, rt) => {
     ].map(async ([k, r]) => {
       const p = await b.newPage();
       p.on('pageerror', (e) => console.log('ERROR', k, e.message));
-      await p.goto('file://' + path.join(dir, 'g.html'));
+      await p.goto(page.url);
       await p.waitForFunction(() => window.__bot);
       await p.evaluate(([k, r]) => window.__bot(k, r), [k, r]);
       const t = Date.now();
@@ -113,10 +104,10 @@ const BOT = `(kind, rt) => {
         await p.evaluate(() => {
           for (let i = 0; i < 2000; i++) bt();
         });
-      return [k, await p.evaluate(() => LG)];
+      return [k, await p.evaluate(() => LG), await p.evaluate(() => AC)];
     }),
   );
-  for (const [k, r] of runs) {
+  for (const [k, r, a] of runs) {
     const w = (f) => ((100 * r.filter(f).length) / r.length).toFixed(0) + '%',
       s = r.map((x) => (x === 'won' ? 16 : x)).sort((a, b) => a - b);
     console.log(
@@ -129,8 +120,9 @@ const BOT = `(kind, rt) => {
       w((x) => x === 'won' || x > 5).padStart(4),
       '| median wave',
       s[s.length >> 1] === 16 ? 'won' : s[s.length >> 1],
+      a.length ? '| carried across, average ' + Math.round(a.reduce((x, y) => x + y, 0) / a.length) : '',
     );
   }
   await b.close();
-  fs.rmSync(dir, { recursive: true });
+  page.clean();
 })();

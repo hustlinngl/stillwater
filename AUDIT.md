@@ -1,6 +1,6 @@
 # Stillwater audit
 
-**Right now:** finished, 23 December 2026. Two passes, 27 problems found, 27 fixed.
+**Right now:** finished, 23 December 2026. The progress system is in and tested. 33 problems found so far, 33 fixed.
 
 This file always describes the latest version of the game.
 
@@ -16,7 +16,9 @@ This file always describes the latest version of the game.
 | Memory: a minute of heavy play | No growth |
 | Sound: all three acts | No clipping, loudest peak at -6 dB |
 | Code: leftovers and unused parts | None left |
-| Balance: 733 full nights played by bots | Nonstop leaping wins 6%, careful play wins 90 to 99% |
+| Balance, new player: 1,219 nights played by bots | Nonstop leaping wins 4%, careful play wins 89 to 94% |
+| Balance, everything unlocked: 1,269 nights | Nonstop leaping wins 3%, careful play wins 91 to 94% |
+| Progress: 35 checks, one for every promise it makes | All pass, including damaged and older saves |
 
 ## Problems
 
@@ -55,10 +57,32 @@ This file always describes the latest version of the game.
 | 26 | "Cuts lost" and health dots stayed on screen behind the results | Small | Fixed |
 | 27 | Wave 6 mixed the name of the act with a tip | Small | Fixed: "Act II. Rain", like the other acts |
 
+### Building the progress system
+
+| # | Problem | How bad | Status |
+| --- | --- | --- | --- |
+| 28 | Finding all the new lanterns made you weaker, because they crowded out the ones that keep you alive | Serious | Fixed: at most one new lantern per offer |
+| 29 | Three of the new lanterns were too weak to want | Medium | Fixed: strengthened |
+| 30 | A strong player could have reached the end in three nights | Medium | Fixed: the last person is only found by winning night III or later |
+| 31 | There was no way back to the title from a fight or after losing | Medium | Fixed: "Leave" |
+| 32 | On phones the title menu sat on top of the traveller | Small | Fixed |
+| 33 | The scarf hung limp on the title | Small | Fixed: there is a breeze |
+
+## The progress system
+
+- Everyone you cut down is carried across the lake. The count, out of four hundred, is kept between nights.
+- Eight new lanterns turn up at 20, 50, 85, 125, 170, 220, 275 and 335.
+- Each boss leaves something behind the first time. You can take one with you: the Coin, the Bell or the Ring.
+- Winning opens the next night, up to night V. Harder nights score more.
+- At 399 one is missing. Winning night III or later finds them, and the title stays in morning light.
+- Small lanterns gather on the title screen, one for every ten carried across.
+- It is all saved in the browser you play in. Clearing the browser's data clears it, and it does not follow you to another device.
+
 ## Not checked, needs a person
 
 - Frame rate on a real graphics card and a real phone.
 - How it sounds. The levels are right, but nobody has listened yet.
 - A real gamepad.
+- Whether four hundred feels like the right length. An average bot night carries 60 to 170 across.
 - Whether new players understand the timing rules without help.
 - Touch players don't see the red cross that warns of a bad leap. They only get the ring at their feet.

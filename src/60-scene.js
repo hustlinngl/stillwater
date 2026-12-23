@@ -4,6 +4,8 @@ const actorsG = new THREE.Group();
 let village = null,
   gate = null,
   roofs = null,
+  lights = null,
+  setLights = () => {},
   scarf3 = null;
 function envMesh(ge) {
   const u = ownU();
@@ -21,7 +23,9 @@ function envMesh(ge) {
 }
 function buildWorld() {
   village = new THREE.Group();
-  village.add((gate = envMesh(gateGeo())), (roofs = envMesh(roofGeo())));
+  const lg = lightsGeo();
+  village.add((gate = envMesh(gateGeo())), (roofs = envMesh(roofGeo())), (lights = envMesh(lg)));
+  setLights = (n) => lg.setDrawRange(0, Math.round(n) * lg.each);
   scarf3 = new Ribbon(SF.length, RED);
   scene3.add(skyMesh(), waterMesh(), village, actorsG, scarf3.mesh, strokes.mesh, decals.mesh, scraps.mesh);
 }
@@ -57,7 +61,7 @@ const angTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const fr = (v) => v - Math.floor(v);
 const neck = V3(0, 82, 0);
 // the scarf: a chain that remembers where you were
-function chain(C, nx, ny, nz, yaw, dt, wind) {
+function chain(C, nx, ny, nz, yaw, dt, wind, breeze = 34) {
   for (let i = 0; i < C.length; i++) {
     const s = C[i];
     if (i === 0) {
@@ -66,7 +70,7 @@ function chain(C, nx, ny, nz, yaw, dt, wind) {
       s.z = ny;
       continue;
     }
-    s.x += (-Math.sin(yaw) * 70 * wind + Math.sin(time * 2.6 + i * 0.7) * 22 + 34) * dt;
+    s.x += (-Math.sin(yaw) * 70 * wind + Math.sin(time * 2.6 + i * 0.7) * 22 + breeze) * dt;
     s.y += (-Math.cos(yaw) * 70 * wind + Math.cos(time * 2.1 + i * 0.6) * 20) * dt;
     s.z += (-40 + Math.sin(time * 3.6 - i * 0.7) * 44) * dt;
     const q = C[i - 1],
@@ -83,7 +87,7 @@ function chain(C, nx, ny, nz, yaw, dt, wind) {
     if (s.z < 4) s.z = 4;
   }
 }
-const updScarf = (dt) => chain(SF, neck.x, neck.y, neck.z, heroYaw, dt, 1);
+const updScarf = (dt) => chain(SF, neck.x, neck.y, neck.z, heroYaw, dt, 1, state === 'title' || state === 'extras' ? 130 : 34); // the title stands in the wind
 const layScarf = (R, C, w, cam) =>
   R.lay(
     C.map((s) => ({ x: s.x, y: s.z, z: s.y })),
@@ -144,7 +148,7 @@ function drawHero3(dt) {
   a.group.visible = sk < 118;
   a.u.uFl.value.set(0.88, 0.165, 0.184, P.flash * 0.7);
   // untouchable: the whole figure lights up
-  a.u.uGl.value.set(1, 1, 1, dash && P.graze ? 1 : 0);
+  a.u.uGl.value.set(1, 1, 1, dash && P.safe ? 1 : 0);
   a.b.chest.getWorldPosition(neck);
   neck.y += 30;
   neck.x -= Math.sin(heroYaw) * 4;
@@ -335,7 +339,7 @@ function telegraphs3() {
       decal(1, e.x, e.y, R, R, 0, RED, u, al);
     } else if (e.atk === 4) decal(2, P.x, P.y, 60 + 200 * (1 - u), 60 + 200 * (1 - u), 0, RED, 0, al, 2.4);
     else if (e.atk === 6) {
-      const n = e.hp < bossMax() * 0.55 ? 5 : 3;
+      const n = raging(e) ? 5 : 3;
       for (let i = 0; i < n; i++) {
         const q = a + (i - (n - 1) / 2) * 0.42;
         decal(0, e.x + Math.cos(q) * 450, e.y + Math.sin(q) * 450, 450, 4, q, RED, u, al, 1);
@@ -477,7 +481,7 @@ function camGame(dt) {
     tall = H > W * 1.05,
     // the title: one small figure, one great sun, and a lot of nothing
     X = tall ? [0, 30, 1080] : [0, 26, 640],
-    Y = tall ? [0, 150, 0] : [0, 104, 0];
+    Y = tall ? [0, 106, 0] : [H / DPR < 520 ? -105 : 0, 104, 0]; // on a short screen the traveller steps aside for the menu
   cam3.fov = 30;
   cam3.aspect = W / H;
   cam3.position.set(
@@ -494,6 +498,11 @@ function camGame(dt) {
   const down = view.pitch * (1 - q);
   roofs.gone.value = clamp((down - 11) / 9, ink * 0.9, 1);
   roofs.visible = roofs.gone.value < 0.99;
+  // the floating lights belong to the title and the morning
+  const lit = state === 'dawn' ? 1 : view.title;
+  lights.visible = lit > 0.03;
+  lights.gone.value = 1 - clamp(lit * 1.5, 0, 1);
+  setLights(Math.ceil(prog.across / 10));
   gate.gone.value = ink * 0.72;
 }
 function drawWorld(dt) {
