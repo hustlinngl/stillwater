@@ -8,3 +8,4 @@
 - No currency, shop or gear. Progress is the number of people carried across.
 - Judge changes in motion, not only from still pictures.
 - `dist/stillwater.html` is what people play. Run `./build.sh` before committing.
+- `./publish.sh` updates the public page at https://hustlinngl.github.io/stillwater/. Run it after pushing, once the checks pass.

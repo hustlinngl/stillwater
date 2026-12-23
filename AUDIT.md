@@ -1,6 +1,6 @@
 # Stillwater audit
 
-**Right now:** finished, 23 December 2026. The progress system is in and tested. 33 problems found so far, 33 fixed.
+**Right now:** putting the game online with GitHub Pages. The game itself is unchanged since the last checks.
 
 This file always describes the latest version of the game.
 

@@ -2,9 +2,14 @@
 
 A fast sword game on still water. Nothing you cut falls until you put the sword away.
 
+**[Play it here](https://hustlinngl.github.io/stillwater/)**
+
+![The title screen](site/preview.jpg)
+
 - `dist/stillwater.html` is the whole game in one file. Open it in any browser with WebGL 2.
 - `AUDIT.md` says what was last checked, found and fixed.
 - `original.html` is the version this was rebuilt from.
+- `./publish.sh` puts the committed version online.
 - `./build.sh` rebuilds `dist` from `src` (needs Node; run `npm install` once).
 
 | File | What it holds |
