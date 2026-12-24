@@ -143,6 +143,14 @@ const SCENES = {
       { env: 1, lights: 40, sun: [0, 0.1, 0.12, 1], c: [0, 26, 660, 0, 92, -200, 28], to: [0, 30, 720, 0, 92, -200, 28], a: [{ k: 'boat', p: [-60, 0, 60], r: 35, s: 1.4, bob: 1, mv: [12, 0, -8.4] }, { k: 'ferry', p: [-122, 13, 103], r: 125, s: 1.02, q: 'row', bob: 1, mv: [12, 0, -8.4] }, { k: 'hero', p: [-56, 10, 57], r: 125, s: 0.98, q: 'calm', bob: 1, mv: [12, 0, -8.4], hide: 'x1' }, { k: 'tide', p: [0, 11, 18], r: 125, s: 0.86, q: 'calm', bob: 1, mv: [12, 0, -8.4], noBell: 1 }], say: ['', 'Four hundred.'], s: 'bell', d: 8 },
     ],
   },
+  wander: {
+    name: 'Other valleys',
+    pal: 0,
+    shots: [
+      { env: 1, c: [0, 26, 700, 0, 92, -200, 28], to: [0, 26, 730, 0, 92, -200, 28], a: [{ k: 'hero', p: [-40, 0, 60], r: 176, q: 'calm' }], say: ['', 'There are other valleys.'], s: 'bell' },
+      { c: [60, 10, 340, 0, 76, 0, 28], to: [48, 8, 316, 0, 76, 0, 28], sun: [0, 0.2, 0.115, 1], a: [{ k: 'ronin', p: [60, 0, -140], r: -14, q: 'idle', rise: 1.6 }, { k: 'monk', p: [-70, 0, -190], r: 12, q: 'idle', rise: 2.2 }, { k: 'hero', p: [-20, 0, 60], r: 170, q: 'calm' }], say: ['', 'In all of them, someone is still awake.'], s: 'wave' },
+    ],
+  },
   ending: {
     name: 'Morning',
     pal: 3,

@@ -107,6 +107,7 @@ function hud() {
   if (state === 'title' || state === 'extras') return;
   weather();
   if (state === 'dawn') return;
+  if (phase === 'draw' && state === 'play') return drawFind();
   const narrow = UW < 900,
     m = narrow ? 22 : 36,
     top = m + safe.t,
@@ -135,13 +136,19 @@ function hud() {
   }
   g.shadowBlur = 0;
   g.globalAlpha = 1;
-  if (banT > 0 && banT < 2.1 && state === 'play') {
-    const a = ease(banT * 2.2) * ease((2.1 - banT) * 2),
+  if (banT > 0 && banT < banL && banner && state === 'play') {
+    const a = ease(banT * 2.2) * ease((banL - banT) * 2),
       z = narrow ? 38 : 60;
     g.globalAlpha = a;
     g.textAlign = 'center';
+    if (roam) misty();
     label(boss ? banner.toUpperCase() : banner, UW / 2, UH * 0.76, 'hud', boss ? z * 0.9 : z, 600);
-    if (sub) label(sub, UW / 2, UH * 0.76 + (narrow ? 28 : 36), 'hud', narrow ? 17 : 21, 400, 0.85);
+    if (sub) {
+      const q = narrow ? 17 : 21;
+      g.font = '400 ' + q + 'px ' + SANS;
+      wrapText(sub, UW - 48).forEach((l, i) => label(l, UW / 2, UH * 0.76 + (narrow ? 28 : 36) + i * q * 1.3, 'hud', q, 400, 0.85));
+    }
+    g.shadowBlur = 0;
     g.globalAlpha = 1;
   }
   // lanterns name themselves
@@ -200,17 +207,27 @@ function hud() {
     g.stroke();
     g.fillRect(x - 2, y - 2, 4, 4);
   }
+  if (roam)
+    for (let i = 0; i < way.finds.length; i++) {
+      // things that sank here, waiting until the valley is quiet
+      g.save();
+      g.translate(left + 7 + i * 18, top + 34);
+      g.rotate(Math.PI / 4);
+      g.fillStyle = hudC(0.9);
+      g.fillRect(-4, -4, 8, 8);
+      g.restore();
+    }
   if (P.ward > 0) {
     g.textAlign = 'left';
-    label('Steady hand', left, top + 40, 'hud', 15, 500, 0.8);
+    label(roam ? 'Wide Brim' : 'Steady hand', left, top + (roam && way.finds.length ? 62 : 40), 'hud', 15, 500, 0.8);
   }
   misty();
   g.textAlign = 'right';
-  label(Math.round(shown).toLocaleString('en'), right, top + (narrow ? 20 : 24), 'hud', narrow ? 28 : 36, 600);
+  label(roam ? 'Level ' + level() : Math.round(shown).toLocaleString('en'), right, top + (narrow ? 20 : 24), 'hud', narrow ? 28 : 36, 600);
   label(waveS, right, top + (narrow ? 42 : 51), 'hud', narrow ? 14 : 16, 500, 0.75);
   g.shadowBlur = 0;
   if (boss) {
-    const w = Math.min(520, UW * (narrow ? 0.84 : 0.36)),
+    const w = Math.min(520, UW * (narrow ? (M.touch ? 0.7 : 0.84) : 0.36)), // on a phone it stops short of the pause button
       x = UW / 2 - w / 2,
       y = top + (narrow ? 104 : 28),
       mx = bossMax(),
@@ -219,10 +236,11 @@ function hud() {
     rule(x, y, (w * (boss.hp - bc)) / mx, 3, 'hud', 1);
     rule(x + (w * (boss.hp - bc)) / mx, y, (w * bc) / mx, 3, RED, 1);
     g.textAlign = 'center';
-    label(BOSS[bossV()], UW / 2, y - 12, 'hud', narrow ? 16 : 18, 600);
+    label(roam ? lordName() : BOSS[bossV()], UW / 2, y - 12, 'hud', narrow ? 16 : 18, 600);
   }
-  moonDial(right - 24, low - m - 24);
-  if (!M.touch && P.still <= 0) {
+  if (roam) growth(left, low - m);
+  if (!roam || found(SK.moon)) moonDial(right - 24, low - m - 24);
+  if (!M.touch && !roam && P.still <= 0) {
     g.textAlign = 'right';
     if (P.moon >= 1) label('Q', right - 62, low - m - 17, 'hud', 20, 600);
   }
@@ -233,11 +251,12 @@ function hud() {
       w = (n - 1) * gp + Math.floor((n - 1) / 5) * 7;
     for (let i = 0; i < n; i++) rule(UW / 2 - w / 2 + i * gp + Math.floor(i / 5) * 7, y - 20, 2, 20, 'hud', 1);
     g.textAlign = 'center';
-    label(stake.toLocaleString('en') + (inMoon ? ', doubled' : ''), UW / 2, y + 24, 'hud', narrow ? 16 : 18, 600);
+    if (!roam) label(stake.toLocaleString('en') + (inMoon ? ', doubled' : ''), UW / 2, y + 24, 'hud', narrow ? 16 : 18, 600);
   }
   // one lesson at a time
   let tip = '';
-  if (state === 'play' && phase === 'fight' && banT > 2.1) {
+  if (roam) tip = banT > banL ? wayTip(need) : '';
+  else if (state === 'play' && phase === 'fight' && banT > 2.1) {
     if (P.hp < P.max && ready >= need && !det.on) tip = 'Sheathe now to win back a life';
     else if (wave <= 2 && !tCut) tip = spI > 0 ? (M.touch ? 'Tap an enemy to leap through it' : 'Click an enemy to leap through it') : '';
     else if (wave <= 2 && !tSh && pend > 0)

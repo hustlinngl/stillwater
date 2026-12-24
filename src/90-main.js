@@ -14,15 +14,17 @@ const ORDER = [
   'emperorOut',
   'ending',
   'last',
+  'wander',
 ];
 function begin() {
   if (state !== 'title') return;
+  roam = false;
   palTo(0, 0.6); // night falls quickly, even after the last morning
   reset();
 }
 function openExtras() {
   state = 'extras';
-  $('reel').innerHTML = ORDER.filter((k) => k !== 'last' || prog.done)
+  $('reel').innerHTML = ORDER.filter((k) => (k !== 'last' || prog.done) && (k !== 'wander' || seen.wander))
     .map((k) => `<button type="button" data-scene="${k}" class="${seen[k] ? '' : 'new'}">${SCENES[k].name}</button>`)
     .join('');
   show('extras');
@@ -39,6 +41,8 @@ $('scenes').addEventListener('click', () => {
 });
 function closeExtras() {
   state = 'title';
+  roam = false;
+  learn();
   refreshTitle();
   show('title');
 }
@@ -85,7 +89,7 @@ $('lake').addEventListener('click', (e) => {
 });
 $('wipe').addEventListener('click', () => {
   if (!wipe++) {
-    $('wipe').textContent = 'Erase everything? Press again';
+    $('wipe').textContent = 'Erase all the nights? Press again';
     return;
   }
   prog = FRESH();
@@ -103,7 +107,8 @@ $('across').addEventListener('click', () => {
 $('lakeBack').addEventListener('click', closeExtras);
 // leaving a night half way still keeps everyone you carried
 function toTitle() {
-  keep();
+  roam ? keepWay() : keep();
+  news = [];
   clearPools();
   if (ac) ac.resume();
   bn.fill(0);
@@ -131,6 +136,7 @@ function refreshTitle() {
   $('begin').textContent = 'Begin' + (prog.night > 1 ? ' night ' + ROMAN[prog.night] : '');
   $('across').hidden = !prog.across;
   $('across').textContent = prog.across + ' of ' + SOULS + ' across';
+  $('wander').textContent = 'Wander' + (way.across ? ', level ' + level() : '');
   $('resumeAct').hidden = !check;
   if (check) $('resumeAct').textContent = 'Continue from Act ' + ROMAN[Math.ceil(check.wave / 5)];
 }
@@ -147,6 +153,7 @@ $('cuts').addEventListener('click', () => {
 const fromAct = (e) => {
   e.currentTarget.blur();
   initAudio();
+  roam = false;
   if (check) reset(check);
 };
 $('fromAct').addEventListener('click', fromAct);

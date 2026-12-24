@@ -92,45 +92,104 @@ const mask = (b, w, h, z, o = {}) =>
 const slit = (b, x, y, z, w, turn = 0, h = 0.62) =>
   b.sph(B.head, VOID, 1, { p: [x, y, z], s: [w, h, 1], r: [0, 0, turn], seg: 12, seg2: 8 });
 
-DEF.hero = {
-  bones: skel({ x1: ['head', 0, 9, 0] }),
-  make(b) {
-    for (const k of [B.lL, B.lR]) {
-      b.cyl(k, VOID, 3.6, 2, 45, { p: [0, -21, 0] });
-      b.sph(k, VOID, 2.6, { p: [0, -44, 1.8], s: [1, 0.6, 1.9], seg: 12, seg2: 8 });
-    }
-    robe(b, SNOW, 11, 9.4, 17.5, -36);
-    b.tor(B.chest, SLATE, 9.7, 1.15, { p: [0, 5, 0], r: [90, 0, 0] });
-    arm(b, B.aL, B.fL, SNOW);
-    arm(b, B.aR, B.fR, SNOW);
-    b.sph(B.head, VOID, 6.6, { p: [0, 5, 0], s: [0.92, 1.1, 1] });
-    b.lat(
-      B.x1,
-      SNOW,
-      [
-        [0, 12.6],
-        [2.4, 11.8],
-        [14, 5],
-        [27.6, -3.4],
-        [28.4, -4.4],
-      ],
-      { smooth: 30, seg: 56 },
-    );
-    b.lat(
-      B.x1,
-      '#4a4f59',
-      [
-        [28.4, -4.4],
-        [14, 2.6],
-        [0, 8],
-      ],
-      { in: 1, smooth: 20, seg: 56 },
-    );
+const HEROB = () => skel({ x1: ['head', 0, 9, 0], x2: ['fL', 0, -17, 1] });
+// the traveller. sash and hat band take the colour of the depth they came from
+function heroBody(b, sash = SLATE, band) {
+  for (const k of [B.lL, B.lR]) {
+    b.cyl(k, VOID, 3.6, 2, 45, { p: [0, -21, 0] });
+    b.sph(k, VOID, 2.6, { p: [0, -44, 1.8], s: [1, 0.6, 1.9], seg: 12, seg2: 8 });
+  }
+  robe(b, SNOW, 11, 9.4, 17.5, -36);
+  b.tor(B.chest, sash, 9.7, sash === SLATE ? 1.15 : 1.7, { p: [0, 5, 0], r: [90, 0, 0] });
+  if (band) b.tor(B.x1, band, 14.6, 0.9, { p: [0, 5.2, 0], r: [90, 0, 0], seg: 48 });
+  arm(b, B.aL, B.fL, SNOW);
+  arm(b, B.aR, B.fR, SNOW);
+  b.sph(B.head, VOID, 6.6, { p: [0, 5, 0], s: [0.92, 1.1, 1] });
+  b.lat(
+    B.x1,
+    SNOW,
+    [
+      [0, 12.6],
+      [2.4, 11.8],
+      [14, 5],
+      [27.6, -3.4],
+      [28.4, -4.4],
+    ],
+    { smooth: 30, seg: 56 },
+  );
+  b.lat(
+    B.x1,
+    '#4a4f59',
+    [
+      [28.4, -4.4],
+      [14, 2.6],
+      [0, 8],
+    ],
+    { in: 1, smooth: 20, seg: 56 },
+  );
+}
+// what the traveller holds. everything runs forward along +z from the right hand
+const HOLD = [
+  (b, c) => {
     b.cyl(B.hip, VOID, 1.2, 1, 56, { p: [11, 4, -10], r: [72, 8, 0], seg: 10 });
-    b.blade(B.wep, STEEL, 60, 2.6, { p: [0, 0, 2], em: 0.55 });
+    b.blade(B.wep, c, 60, 2.6, { p: [0, 0, 2], em: 0.55 });
     b.cyl(B.wep, VOID, 1.1, 1.1, 12, { p: [0, 0, -5], r: [90, 0, 0], seg: 10 });
   },
+  (b, c) => {
+    b.cyl(B.wep, VOID, 0.95, 0.95, 112, { p: [0, 0, 18], r: [90, 0, 0], seg: 10 });
+    b.add(new THREE.ConeGeometry(3.4, 26, 4), B.wep, c, { p: [0, 0, 86], r: [90, 0, 0], s: [1, 1, 0.42], em: 0.55 });
+  },
+  (b, c) => {
+    b.blade(B.wep, c, 88, 6, { p: [0, 0, 4], k: 0.05, em: 0.55 });
+    b.cyl(B.wep, VOID, 1.6, 1.6, 24, { p: [0, 0, -9], r: [90, 0, 0], seg: 10 });
+  },
+  (b, c) => {
+    for (const k of [B.wep, B.x2]) {
+      b.blade(k, c, 40, 2.6, { p: [0, 0, 2], em: 0.55 });
+      b.cyl(k, VOID, 1.1, 1.1, 10, { p: [0, 0, -4], r: [90, 0, 0], seg: 10 });
+    }
+  },
+  (b, c) => {
+    const bow = [];
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 6 - 1;
+      bow.push([0, u * 42, 14 * (1 - u * u) - 2]);
+    }
+    b.tube(B.wep, c, bow, [0.6, 1.7, 0.6], { n: 30, em: 0.4 });
+    b.cyl(B.wep, BONE, 0.24, 0.24, 84, { p: [0, 0, -2], seg: 5 });
+    b.cyl(B.hip, VOID, 2.6, 2.2, 34, { p: [9, 10, -11], r: [24, 0, -18], seg: 14 });
+  },
+  (b, c) => {
+    b.cyl(B.wep, VOID, 0.9, 0.9, 70, { p: [0, 0, 10], r: [90, 0, 0], seg: 10 });
+    b.lat(B.wep, c, [[0, 0], [2.8, -0.4], [5, -6], [7.4, -14], [0, -11]], { p: [0, -1, 46], smooth: 16, seg: 24, em: 0.4 });
+    b.tor(B.wep, VOID, 1.8, 0.5, { p: [0, 0.6, 46] });
+  },
+];
+DEF.hero = {
+  bones: HEROB(),
+  make(b) {
+    heroBody(b);
+    HOLD[0](b, STEEL);
+  },
 };
+// one figure for every weapon and depth, built the first time it is worn
+function heroKind() {
+  if (!roam) return 'hero';
+  const [w, hat, robe] = way.worn,
+    tint = (it) => (it && it.d > 0 ? it.d : 0),
+    id = 'hero' + [w.k, w.d, tint(hat), tint(robe)].join('');
+  if (!DEF[id]) {
+    const hue = (d) => (d > 4 ? '#ffffff' : d ? DEPTH[d][1] : null);
+    DEF[id] = {
+      bones: HEROB(),
+      make(b) {
+        heroBody(b, hue(tint(robe)) || SLATE, tint(hat) > 4 ? VOID : hue(tint(hat)));
+        HOLD[w.k](b, w.d > 1 ? '#' + col(STEEL).lerp(col(hue(w.d)), 0.6).getHexString() : STEEL);
+      },
+    };
+  }
+  return id;
+}
 DEF.ronin = {
   bones: skel(),
   make(b) {

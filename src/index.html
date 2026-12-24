@@ -49,8 +49,8 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-ra
 #dawn{background:linear-gradient(0deg,rgba(246,226,217,.94) 12%,rgba(246,226,217,0) 62%)}
 body.night #over{background:linear-gradient(0deg,rgba(61,67,103,.94) 12%,rgba(61,67,103,0) 62%)}
 #title{background:linear-gradient(0deg,rgba(255,255,255,.5) 3%,rgba(255,255,255,0) 34%)}
-#extras,#lake{background:rgba(236,240,242,.96);overflow:auto;touch-action:pan-y;gap:26px}
-#lake{gap:0}#lake.on{pointer-events:auto}
+#extras,#lake,#way{background:rgba(236,240,242,.96);overflow:auto;touch-action:pan-y;gap:26px}
+#lake,#way{gap:0}#lake.on,#way.on{pointer-events:auto}#way{overflow:hidden}
 #extras.on{pointer-events:auto}
 #reel{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 40px;width:100%;max-width:1100px}
 #reel button{font-size:21px;min-height:58px;border-bottom:1px solid rgba(20,23,28,.18);transition:padding .25s,border-color .25s}
@@ -71,6 +71,32 @@ h3{font-size:16px;font-weight:600;margin:34px 0 4px}
 .picks [aria-pressed=true]::before{content:"";position:absolute;left:0;top:19px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
 #nights{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 #lake .row{margin-top:30px;padding-bottom:10px}
+.tabs{display:flex;gap:30px;margin-top:26px;font-size:19px}
+.tabs button{min-height:44px;opacity:.55;border-bottom:2px solid transparent;transition:opacity .2s}
+.tabs button:hover,.tabs [aria-pressed=true]{opacity:1}.tabs [aria-pressed=true]{border-color:var(--ink);font-weight:600}
+#wSub{font-size:19px;opacity:.72;margin-top:6px}
+#wBody{flex:1;min-height:0;overflow:auto;touch-action:pan-y;margin:18px -8px 14px;padding:8px}
+.soft{opacity:.68}.red{color:#b81f24;opacity:1!important}
+.bag{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:26px 6vw;max-width:1100px}
+.worn{display:flex;gap:18px;margin-bottom:24px}.worn>div{display:flex;flex-direction:column;gap:6px;font-size:14px;width:74px}.worn .tile{width:74px;height:74px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,56px);gap:10px;margin-bottom:22px}
+.tile{position:relative;width:56px;height:56px;border-radius:4px;background:rgba(255,255,255,.62);display:grid;place-items:center;transition:background .2s,transform .2s}
+.tile svg{width:60%;height:60%;fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.tile i{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:0 0 4px 4px;background:var(--d)}
+.tile:hover{background:#fff}.tile[aria-pressed=true]{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.none{background:none;border:1px dashed rgba(20,23,28,.3)}.none svg{opacity:.25}
+.d0{--d:#8b9aa3}.d1{--d:#4d8ea6}.d2{--d:#3563a8}.d3{--d:#7a4fae}.d4{--d:#c2851a}.d5{--d:#14171c}
+.d4.tile,.d5.tile{background:#fff}.d5.tile{background:var(--ink)}.d5.tile svg{stroke:#fff}.d5.tile i{background:#fff}
+.tide{height:3px;background:rgba(20,23,28,.14);max-width:430px;margin-bottom:8px}.tide b{display:block;height:100%;background:var(--ink)}.tide+p{max-width:430px;font-size:15px}
+.detail h3{font-size:27px;letter-spacing:-.02em;line-height:1.15;margin:0 0 4px}.detail p{margin-bottom:3px}.detail .from{font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.from i{width:10px;height:10px;border-radius:50%;background:var(--d)}
+.know{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px 6vw;max-width:1100px;align-items:start}
+.know>button{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:16px}
+.know b{font-weight:600}.know>button>b,.know>button>em{font-size:22px}.know em{font-style:normal;font-weight:600}
+.know u{grid-column:1/-1;height:3px;background:rgba(20,23,28,.14);margin:2px 0 4px}.know u i{display:block;height:100%;background:var(--ink)}
+.know span{grid-column:1/-1;opacity:.72}.know .has{opacity:1}.know .not{opacity:.45}
+#over .row #oWay{display:none}#over.roam #oWay{display:block}#over.roam .stats,#over.roam #fromAct{display:none}#over.roam .tale{margin-bottom:22px}
+@media(max-width:800px){.bag{grid-template-columns:1fr}.tabs{margin-top:14px}#wBody{margin-top:10px}.worn{justify-content:space-between;gap:8px}}
 #skip{position:fixed;right:max(28px,env(safe-area-inset-right));top:max(22px,env(safe-area-inset-top));min-height:44px;padding:0 6px;opacity:.6;z-index:3;transition:opacity .2s}
 #skip:hover{opacity:1}
 body.night #skip,body.night #over,body.night #title{color:#fff}
@@ -99,7 +125,7 @@ body.night #pauseBtn{color:#fff}
 <section class="screen on" id="title">
   <h1>STILLWATER</h1>
   <div class="foot">
-    <div class="row"><button class="go" id="begin" data-go type="button">Begin</button><button id="resumeAct" type="button" hidden>Continue</button><button id="across" type="button" hidden></button><button id="scenes" type="button">Scenes</button></div>
+    <div class="row"><button class="go" id="begin" data-go type="button">Begin</button><button id="resumeAct" type="button" hidden>Continue</button><button id="across" type="button" hidden></button><button id="wander" type="button">Wander</button><button id="scenes" type="button">Scenes</button></div>
     <dl class="keys desk">
       <div><dt>Click</dt><dd>leap and cut</dd></div>
       <div><dt>Hold E</dt><dd>sheathe</dd></div>
@@ -132,7 +158,7 @@ body.night #pauseBtn{color:#fff}
     <div><b id="oCuts">0</b><span>Most cuts held</span></div>
     <div><b id="oWave">1</b><span>Wave</span></div>
   </div>
-  <div class="row"><button class="go" data-go type="button">Try again</button><button id="fromAct" type="button" hidden>Retry</button><button id="oLeave" type="button">Leave</button></div>
+  <div class="row"><button class="go" data-go type="button">Try again</button><button id="fromAct" type="button" hidden>Retry</button><button id="oWay" type="button">Things and skills</button><button id="oLeave" type="button">Leave</button></div>
 </section>
 <section class="screen" id="dawn">
   <h2>Morning</h2>
@@ -159,6 +185,13 @@ body.night #pauseBtn{color:#fff}
   <h3>Lanterns found on the way</h3>
   <div class="picks" id="lamps"></div>
   <div class="row"><button class="go" id="lakeBack" type="button">Back</button><button id="wipe" type="button">Start over</button></div>
+</section>
+<section class="screen" id="way">
+  <h2 id="wLevel">Level 1</h2>
+  <p id="wSub"></p>
+  <div class="tabs" id="wTabs"></div>
+  <div id="wBody"></div>
+  <div class="row"><button class="go" id="wGo" type="button">Go</button><button id="wBack" type="button">Back</button><button id="wWipe" type="button">Start over</button></div>
 </section>
 <script>
 /*CODE*/

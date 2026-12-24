@@ -81,24 +81,30 @@ addEventListener('keydown', (e) => {
   if (c === 'Enter' || c === 'Space') {
     if (press()) return;
   }
+  if (roam) {
+    if (c === 'Space' && state === 'play') wayPress();
+    return;
+  }
   if (c === 'Space' && state === 'play') wantDash(true);
   if (DIRS.test(c) && state === 'play' && dirT <= 0) dirT = 0.04; // a breath, so two keys make a diagonal
   if (c === 'KeyQ') stillness();
 });
 addEventListener('keyup', (e) => {
   K[e.code] = false;
+  if (roam && e.code === 'Space') wayRelease();
 });
 addEventListener('pointermove', (e) => {
   M.x = e.clientX;
   M.y = e.clientY;
 });
 addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button,#extras,#lake')) return;
+  if (e.target.closest('button,#extras,#lake,#way')) return;
   e.preventDefault();
   M.x = e.clientX;
   M.y = e.clientY;
   M.touch = e.pointerType === 'touch';
   const wasPlay = state === 'play';
+  if (roam && wasPlay) return wayPress();
   if (e.button === 2) {
     if (state === 'play') M.r = true;
     return;
@@ -117,6 +123,7 @@ addEventListener('pointerdown', (e) => {
   }
 });
 addEventListener('pointerup', (e) => {
+  if (roam) return wayRelease();
   if (e.pointerType === 'touch') {
     if (M.down && M.tt < 0.19 && state === 'play') {
       M.x = e.clientX;
@@ -180,6 +187,16 @@ function pollPad() {
   PAD.x = dead(p.axes[0] || 0);
   PAD.y = dead(p.axes[1] || 0);
   PAD.hold = b(1) || b(7);
+  if (roam && state === 'play') {
+    // any of the four buttons is the button
+    const one = b(0) || b(1) || b(2) || b(3);
+    if (one !== PAD.one) one ? wayPress() : wayRelease();
+    PAD.one = one;
+    if (hit(9)) setPause(true);
+    PAD.was = p.buttons.map((q) => q.pressed);
+    return;
+  }
+  PAD.one = b(0) || b(1) || b(2) || b(3);
   if (hit(0) || hit(9)) {
     if (state === 'cut' && hit(9)) cutSkip();
     else if (state !== 'play') press();
@@ -205,12 +222,19 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function show(id) {
-  for (const s of ['title', 'pause', 'over', 'dawn', 'extras', 'lake']) $(s).classList.toggle('on', s === id);
+  for (const s of ['title', 'pause', 'over', 'dawn', 'extras', 'lake', 'way']) $(s).classList.toggle('on', s === id);
   $('pauseBtn').hidden = $('moonBtn').hidden = state !== 'play';
+  if (roam) $('moonBtn').hidden = true; // one button is enough
+  $('over').classList.toggle('roam', roam);
   $('skip').hidden = state !== 'cut';
 }
 function setPause(on) {
-  if (on) $('lights').innerHTML = BOONS.map((b, i) => (bn[i] ? '<span>' + b[0] + ' ' + (ROMAN[bn[i]] || bn[i]) + '</span>' : '')).join('');
+  if (on && roam)
+    $('lights').innerHTML = [itemName(way.worn[0]), arms.tap, ...SKILLS.map((s, i) => found(i) && s.name + ' ' + lv[i])]
+      .filter(Boolean)
+      .map((t) => '<span>' + t + '</span>')
+      .join('');
+  else if (on) $('lights').innerHTML = BOONS.map((b, i) => (bn[i] ? '<span>' + b[0] + ' ' + (ROMAN[bn[i]] || bn[i]) + '</span>' : '')).join('');
   state = on ? 'pause' : 'play';
   show(on ? 'pause' : '');
   if (ac) {

@@ -118,6 +118,10 @@ const E = pool(28, () => ({
   trail: 0,
   heat: 0,
   struck: false,
+  big: false, // carries something worth finding
+  by: 1, // the skill that will have carried them
+  s: 0,
+  open: 0, // until when a guard is knocked aside
   uid: 0,
   m: null,
   g: 0,
@@ -140,6 +144,7 @@ const PT = pool(620, () => ({
 let ptI = 0;
 const CO = pool(28, () => ({ on: false, ty: 0, x: 0, y: 0, face: 1, ang: 0, t: 0, ph: 0 }));
 let coI = 0;
+const BR = pool(6, () => ({ on: false, x: 0, y: 0, r: 0, max: 0, id: 0, by: 1, gold: false })); // rings of your own, from the bell
 const LN = pool(60, () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, t: 0, rel: -1, bad: false, gold: false }));
 let lnI = 0;
 const RP = pool(NR, () => ({ x: 0, y: 0, r: 0, w: 0 }));
@@ -224,6 +229,11 @@ const P = {
   graze: false,
   first: false, // the next leap is the first since a sheathe
   safe: false, // this leap cannot be touched
+  by: 1, // the skill this leap belongs to
+  rush: 0, // presses made too fast to have looked
+  again: 0, // leaps still to come from the same press
+  ex: 0,
+  ey: 0,
   calm: false,
   line: LN[0],
 };
@@ -279,6 +289,7 @@ let stop = 0,
   banner = '',
   sub = '',
   banT = 9,
+  banL = 2.1, // how long a banner stays
   overT = 0,
   tCut = false,
   tSh = false,
@@ -314,6 +325,7 @@ function updPads(dt) {
       ty = p.y0 + Math.cos(time * 0.26 + p.a) * 4,
       k = damp(0.5, dt);
     p.dip = Math.max(0, p.dip - dt * 1.6);
+    if (roam && !found(SK.lotus)) p.cd = 1;
     if (p.cd > 0) p.cd -= dt;
     if (p.open >= 0) p.open += ((p.cd > 0.35 ? 0 : 1) - p.open) * damp(p.cd > 0.35 ? 9 : 5, dt);
     p.x += (tx - p.x) * k;

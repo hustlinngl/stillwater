@@ -56,7 +56,8 @@ const lotus3 = [],
 const VS = [1.06, 1.06, 1.12, 1.08, 1.5, 1.1],
   TALL = [98, 116, 112, 100, 150, 104];
 const KIND = ['ronin', 'archer', 'oni', 'monk', '', 'warden'],
-  BKIND = ['ferry', 'tide', 'emperor'];
+  BKIND = ['ferry', 'tide', 'emperor'],
+  KTALL = { ronin: 98, archer: 116, oni: 112, monk: 100, warden: 104, ferry: 150, tide: 150, emperor: 150 };
 const angTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const fr = (v) => v - Math.floor(v);
 const neck = V3(0, 82, 0);
@@ -95,11 +96,16 @@ const layScarf = (R, C, w, cam) =>
     cam,
   );
 function drawHero3(dt) {
-  if (!hero3) {
-    hero3 = borrow('hero');
+  if (!hat3) {
     hat3 = borrow('hat');
     hat3.group.visible = false;
-    actorsG.add(hero3.group, hat3.group);
+    actorsG.add(hat3.group);
+  }
+  const as = heroKind(); // what you wear is what you see
+  if (!hero3 || hero3.kind !== as) {
+    if (hero3) giveBack(hero3);
+    hero3 = borrow(as);
+    actorsG.add(hero3.group);
   }
   const a = hero3,
     dash = P.dash >= 0,
@@ -108,7 +114,7 @@ function drawHero3(dt) {
   let want = heroYaw;
   if (low) want = 2.7;
   else if (dash || P.after > 0) want = Math.atan2(P.dx, P.dy);
-  else if (!M.touch && Math.hypot(M.wx - P.x, M.wy - P.y) > 20 && !P.dead) want = Math.atan2(M.wx - P.x, M.wy - P.y);
+  else if ((roam || !M.touch) && Math.hypot(M.wx - P.x, M.wy - P.y) > 20 && !P.dead) want = Math.atan2(M.wx - P.x, M.wy - P.y);
   heroYaw = low ? want : angTo(heroYaw, want, damp(dash ? 40 : 8, dt));
   let p = HP.idle,
     k = 11;
@@ -133,6 +139,8 @@ function drawHero3(dt) {
   // the blade shortens into its scabbard
   const out = P.drawn || dash ? 1 - clamp(P.sheath, 0, 1) * 0.9 : 0;
   a.b.wep.scale.set(out > 0.05 ? 1 : 0.001, out > 0.05 ? 1 : 0.001, Math.max(0.001, out));
+  a.b.x2.scale.copy(a.b.wep.scale);
+  a.b.x2.rotation.copy(a.b.wep.rotation); // twin blades: the other hand does the same
   a.b.chest.rotation.x += Math.sin(time * 1.6) * 0.014;
   if (P.spin && dash) {
     const u = clamp(P.dash, 0, 1);
@@ -164,7 +172,7 @@ function drawHero3(dt) {
   }
 }
 function drawEnemy3(e, i, dt) {
-  const kind = e.ty === 4 ? BKIND[Math.max(0, bossV())] : KIND[e.ty];
+  const kind = e.ty === 4 ? (roam ? chief.kind : BKIND[Math.max(0, bossV())]) : KIND[e.ty];
   if (!e.m || e.m.kind !== kind) {
     if (e.m) giveBack(e.m);
     e.m = borrow(kind);
@@ -178,7 +186,8 @@ function drawEnemy3(e, i, dt) {
     e.yaw = Math.atan2(P.x - e.x, P.y - e.y);
   }
   const T = TY[e.ty],
-    s = VS[e.ty],
+    s = (e.s = (e.ty === 4 && roam && chief.s ? chief.s : VS[e.ty]) * (e.big ? 1.3 : 1)),
+    tall = e.ty === 4 && roam ? KTALL[kind] : TALL[e.ty],
     mk = e.cuts > 0,
     PS = POSE[kind],
     u = clamp(e.t / e.wind, 0, 1),
@@ -207,18 +216,19 @@ function drawEnemy3(e, i, dt) {
     sk = Math.min(e.sink, deep) ** 2,
     jx = e.st === DOOM ? Math.sin(time * 70 + e.ph) * 1.4 : 0;
   a.group.visible = e.sink < 1 || deep < 1;
-  a.place(e.x + jx, -sk * TALL[e.ty] * s * 1.04, e.y, e.yaw, s, 1, dt);
+  a.place(e.x + jx, -sk * tall * s * 1.04, e.y, e.yaw, s, 1, dt);
   a.done();
   a.u.uFl.value.set(1, 1, 1, clamp(e.hit * 1.2 - 0.3, 0, 0.9));
   const gl = a.u.uGl.value;
   gl.w += ((danger ? 1 : 0) - gl.w) * damp(danger ? 26 : 9, dt);
   if (e.st === UNDER && state !== 'over') decal(2, e.x, e.y, 54, 54, 0, RED, 0, 0.8, 2.4);
-  if (guarding(e)) decal(5, e.x, e.y, 56, 56, e.g, WHITE, 0, 0.8, 0.95);
+  if (guarding(e)) decal(5, e.x, e.y, 50 * s, 50 * s, e.g, WHITE, 0, 0.8, 0.95);
+  if (e.big && e.sink < 0.5) scrap(e.x, tall * s + 34 + Math.sin(time * 2.2) * 3, e.y, 5, 5, Math.PI / 4, '#ffe6b4', 1); // a small light: this one carries something
   if (mk && e.sink < 0.5) {
     // a held cut is a line of light that has not finished happening
     const n = Math.min(e.cuts, 12),
       L = e.ty === 4 ? 62 : 38 * s,
-      y = TALL[e.ty] * s * 0.52,
+      y = tall * s * 0.52,
       c = det.on || ink > 0.4 ? RED : WHITE,
       z = e.y + T.r * 0.8;
     for (let j = 0; j < n; j++) {
@@ -231,9 +241,9 @@ function drawEnemy3(e, i, dt) {
     }
   }
   // how many cuts are left, only when it matters
-  if (e.hp > 1 && e.sink <= 0 && e.ty !== 4 && state === 'play' && (mk || Math.hypot(e.x - P.x, e.y - P.y) < 190))
+  if (e.hp > 1 && e.hp < 13 && e.sink <= 0 && e.ty !== 4 && state === 'play' && (mk || Math.hypot(e.x - P.x, e.y - P.y) < 190))
     for (let j = 0; j < e.hp; j++)
-      scrap(e.x + (j - (e.hp - 1) / 2) * 12, TALL[e.ty] * s + 16, e.y, 3, 3, 0, j < e.cuts ? RED : 'hud', j < e.cuts ? 1 : 0.55);
+      scrap(e.x + (j - (e.hp - 1) / 2) * 12, tall * s + 16, e.y, 3, 3, 0, j < e.cuts ? RED : 'hud', j < e.cuts ? 1 : 0.55);
 }
 function sway(a) {
   a.b.x1.rotation.z = Math.sin(time * 1.1) * 0.12;
@@ -257,7 +267,7 @@ function drawCorpses3() {
       q = null;
     }
     if (!c.on) continue;
-    const s = VS[c.ty];
+    const s = c.s || VS[c.ty];
     if (!q) {
       q = [borrow(c.kind), borrow(c.kind)];
       for (const a of q) {
@@ -296,12 +306,12 @@ function drawPads3() {
       actorsG.add(a.group);
     }
     const o = clamp(p.open, 0, 1);
-    a.place(p.x, 0.4 - p.dip * 2, p.y, p.a + Math.sin(time * 0.3 + p.a) * 0.06, 1.06 + p.dip * 0.1);
+    a.place(p.x, 0.4 - p.dip * 2 - (1 - view.pads) * 30, p.y, p.a + Math.sin(time * 0.3 + p.a) * 0.06, 1.06 + p.dip * 0.1);
     a.b.x1.scale.set(0.15 + 0.85 * o, 0.3 + 0.7 * o, 0.15 + 0.85 * o);
     a.b.x2.scale.set(0.15 + 0.85 * o, 0.3 + 0.7 * o, 0.15 + 0.85 * o);
     a.b.x3.scale.setScalar(Math.max(0.01, 1 - o * 1.5));
     a.done();
-    a.group.visible = view.title < 0.98;
+    a.group.visible = view.title < 0.98 && view.pads > 0.02;
     a.u.uGone.value = clamp(view.title * 1.6, 0, 1);
     if (p.cd <= 0 && view.title < 0.3) {
       const u = 0.5 + 0.5 * Math.sin(time * 1.6 + p.a);
@@ -334,14 +344,16 @@ function telegraphs3() {
       al = clamp(e.t * 7, 0, 1);
     if (e.atk === 0) decal(0, e.x + (e.ax * L) / 2, e.y + (e.ay * L) / 2, L / 2, T.r * 0.95 + 3, a, RED, u, al, 0);
     else if (e.atk === 1) decal(0, e.x + e.ax * 460, e.y + e.ay * 460, 450, u > 0.6 ? 6 : 3.5, a, RED, u, al, 1);
-    else if (e.atk === 2) {
+    else if (e.atk === 2 || e.atk === 8) {
       const R = e.ty === 4 ? 200 : T.len;
       decal(1, e.x, e.y, R, R, 0, RED, u, al);
+      if (e.atk === 8) decal(2, e.x, e.y, R + 26 * u, R + 26 * u, 0, RED, 0, al, 2.4); // and a ring will follow
     } else if (e.atk === 4) decal(2, P.x, P.y, 60 + 200 * (1 - u), 60 + 200 * (1 - u), 0, RED, 0, al, 2.4);
-    else if (e.atk === 6) {
-      const n = raging(e) ? 5 : 3;
+    else if (e.atk === 6 || e.atk === 7) {
+      const v = e.atk === 7,
+        n = (raging(e) ? 5 : 3) + (v ? 2 : 0);
       for (let i = 0; i < n; i++) {
-        const q = a + (i - (n - 1) / 2) * 0.42;
+        const q = a + (i - (n - 1) / 2) * (v ? 0.2 : 0.42);
         decal(0, e.x + Math.cos(q) * 450, e.y + Math.sin(q) * 450, 450, 4, q, RED, u, al, 1);
       }
     } else {
@@ -377,8 +389,8 @@ function drawAim3() {
   if (state !== 'play' || P.dead) return;
   const me = mine(P.x, P.y);
   if (inMoon && pend > 0) decal(2, moon.x, moon.y, moon.r + 9, moon.r + 9, 0, WHITE, 0, 0.9, 2);
-  if (!M.touch && P.dash < 0 && P.recoil <= 0 && P.sheath <= 0 && !det.on && omen <= 0) {
-    const pad = PAD.x || PAD.y,
+  if ((roam || !M.touch) && P.dash < 0 && P.recoil <= 0 && P.sheath <= 0 && !det.on && omen <= 0) {
+    const pad = !roam && (PAD.x || PAD.y),
       L = planLeap(true, pad ? PAD.x * 999 : M.wx - P.x, pad ? PAD.y * 999 : M.wy - P.y, 0, 0),
       full = L.len + SKID,
       x = clamp(P.x + L.dx * full, -AW, AW),
@@ -401,6 +413,7 @@ function drawAim3() {
         stroke(bx - k, 6, by + k, bx + k, 6, by - k, w, c, t);
       }
     }
+    if (arms.shot && L.foe) for (let i = 2; i < 14; i++) decal(7, lerp(P.x, L.foe.x, i / 14), lerp(P.y, L.foe.y, i / 14), 1.8, 1.8, 0, WHITE, 0, al);
     if (L.foe) decal(2, L.foe.x, L.foe.y, TY[L.foe.ty].r * 1.5 + 12, TY[L.foe.ty].r * 1.5 + 12, 0, WHITE, 0, 0.9, 1.7);
   }
   if (P.lotus > 0) decal(6, P.x, P.y, 44, 44, 0, WHITE, P.lotus / LOTUS_TIME, 1, 2.6);
@@ -440,6 +453,7 @@ function drawAir3() {
     stroke(l.x0, CH, l.y0, l.x1, CH, l.y1, 12 + fresh * 26, c, 1, (0.3 + fresh * 0.5) * k);
     stroke(l.x0, CH, l.y0, l.x1, CH, l.y1, 1.3 + fresh * 3.4 + (l.gold ? 1.4 : 0), c, 0, k);
   }
+  for (const b of BR) if (b.on && b.r > 20) decal(2, b.x, b.y, b.r + 2, b.r + 2, 0, WHITE, 0, clamp((b.max - b.r) / 70, 0, 1), 3.4);
   for (const o of GR) {
     if (o.t > 0.7) continue;
     const u = o.t / 0.7,
@@ -513,11 +527,12 @@ function drawWorld(dt) {
   const low = state === 'title' || state === 'extras' || state === 'dawn';
   // the pool opens as the camera comes up from the title, rather than appearing
   view.pool += ((low ? 0 : 1) - view.pool) * damp(low ? 5 : 1.8, dt);
+  view.pads += ((roam && !found(SK.lotus) ? 0 : 1) - view.pads) * damp(1.6, dt);
   GU.uMoon.value.set(moon.x, moon.y, view.pool < 0.02 ? 0 : moon.r * view.pool);
   GU.uSun.value.set(0, low ? 0.2 : 0.17, low ? 0.115 : 0.1, 1);
   for (let i = 0; i < 24; i++) GU.uR.value[i].set(RP[i].x, RP[i].y, RP[i].r, Math.min(1.3, RP[i].w));
   camGame(dt);
-  aimPointer();
+  if (!roam) aimPointer();
   decalY = 0;
   drawHero3(dt);
   drawPads3();

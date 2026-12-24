@@ -18,13 +18,16 @@ A fast sword game on still water. Nothing you cut falls until you put the sword 
 | `src/10-audio.js` | all sound, synthesised live |
 | `src/20-state.js` | enemies, lanterns, player, pools |
 | `src/25-progress.js` | what is kept between nights: people carried across, keepsakes, nights |
+| `src/27-wander.js` | Wander: skills, weapons, finds, bosses, and what is kept |
 | `src/30-input.js` | mouse, keyboard, touch, gamepad |
 | `src/40-sim.js` | combat, waves, bosses. No drawing |
+| `src/45-way.js` | Wander in the fight: the button, the weapons, the valleys, drawing a find |
 | `src/50-gfx.js` | three.js renderer, weather palettes (`PALS`), water, light |
 | `src/55-models.js` | every character and their poses |
 | `src/60-scene.js` | the fight on screen |
 | `src/65-script.js` | cutscenes as data: one line per shot |
 | `src/70-cut.js` | plays the cutscenes |
+| `src/82-find.js`, `src/85-way.js` | Wander on screen: the way down, the bag and skills page |
 | `src/80-hud.js`, `src/90-main.js`, `src/index.html` | interface, menus, main loop |
 
 The one colour rule: white is the player, red is danger. Nothing harmless is allowed to be red except the scarf, the sun in the sky and the Emperor's lining.
@@ -42,7 +45,18 @@ The one colour rule: white is the player, red is danger. Nothing harmless is all
 
 Everyone you cut down is carried across, and the count of four hundred is kept between nights. It brings eight more lanterns, a keepsake from each boss, five nights and a last ending. The save lives in the browser under `stillwater.progress`.
 
-`npm test` checks every part of it, including damaged and older saves.
+`npm test` checks every part of it and of Wander, including damaged and older saves.
+
+## Wander
+
+The second mode, played with one button: press to leap, hold to put the sword away. It aims by itself, so the only question is when.
+
+- **Skills.** Leap, Blade, Lotus, Return and Moon grow by being used. Each has four passives.
+- **Weapons.** Sword, spear, great sword, twin blades, bow and bell. Each changes what a press does.
+- **Depths.** Things are drawn out of the water, and the deeper they lay the better they are: drift, shallow, deep, sunken, abyssal, stillwater.
+- **Valleys.** Four waves and a boss each. After the twelfth it is open sea, without end.
+
+Its save lives under `stillwater.wander` and never touches the four hundred. `npm run bots:way` walks it with bots, and `node tools/bots-way.js 24 arms` compares the weapons.
 
 ## Balance
 
