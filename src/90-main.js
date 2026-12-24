@@ -1,32 +1,23 @@
 /* ───────────── menus ───────────── */
-const ORDER = [
-  'opening',
-  'ronin',
-  'archer',
-  'oni',
-  'monk',
-  'ferryIn',
-  'ferryOut',
-  'warden',
-  'tideIn',
-  'tideOut',
-  'emperorIn',
-  'emperorOut',
-  'ending',
-  'last',
-  'wander',
-];
 function begin() {
-  if (state !== 'title') return;
   roam = false;
   palTo(0, 0.6); // night falls quickly, even after the last morning
   reset();
 }
+const REEL = [
+  ['The night', ['opening', 'ferryIn', 'ferryOut', 'tideIn', 'tideOut', 'emperorIn', 'emperorOut', 'ending', 'last', 'wander']],
+  ['The people', ['ronin', 'archer', 'oni', 'monk', 'warden']],
+];
 function openExtras() {
   state = 'extras';
-  $('reel').innerHTML = ORDER.filter((k) => (k !== 'last' || prog.done) && (k !== 'wander' || seen.wander))
-    .map((k) => `<button type="button" data-scene="${k}" class="${seen[k] ? '' : 'new'}">${SCENES[k].name}</button>`)
-    .join('');
+  $('reel').innerHTML = REEL.map(
+    ([title, ids]) =>
+      `<h3>${title}</h3>` +
+      ids
+        .filter((k) => (k !== 'last' || prog.done) && (k !== 'wander' || seen.wander))
+        .map((k) => `<button type="button" data-scene="${k}">${SCENES[k].name}</button>`)
+        .join(''),
+  ).join('');
   show('extras');
 }
 $('reel').addEventListener('click', (e) => {
@@ -46,36 +37,43 @@ function closeExtras() {
   refreshTitle();
   show('title');
 }
-/* the crossing: how many are across, and what you take with you */
+/* the story: how many are across, which night, and what you take with you */
 function openLake() {
   state = 'extras';
   drawLake();
   show('lake');
 }
-let wipe = 0;
+let lampsOn = false;
 function drawLake() {
   const n = prog.across,
-    pick = (on, act, title, sub) => `<button type="button" ${act} aria-pressed="${on}"><b>${title}</b><span>${sub}</span></button>`,
-    blank = (title, sub) => `<div class="blank"><b>${title}</b><span>${sub}</span></div>`;
+    lit = LATE.filter((q) => n >= q).length,
+    pick = (on, open, act, title) => `<button type="button" class="${open ? '' : 'shut'}" ${open ? act : 'disabled'} aria-pressed="${on}">${title}</button>`;
   $('lCount').textContent = n + ' of ' + SOULS;
-  $('lSub').textContent = prog.done ? 'All of them are across.' : lastOne() ? MISSING : 'carried across';
+  $('lSub').textContent = prog.done ? 'All of them are across' : lastOne() ? MISSING : 'carried across';
   if (!$('souls').childElementCount) $('souls').innerHTML = '<i></i>'.repeat(SOULS);
   [...$('souls').children].forEach((d, i) => (d.className = i < n ? 'on' : ''));
-  $('kept').innerHTML = KEPT.map((k, i) =>
-    prog.kept[i] ? pick(prog.carry === i, `data-carry="${i}"`, 'The ' + k[0], k[1]) : blank('Not yet', BOSS[i] + ' has it'),
-  ).join('');
-  $('nights').innerHTML = NIGHTS.map((d, i) =>
-    i < prog.open
-      ? pick(prog.night === i + 1, `data-night="${i + 1}"`, 'Night ' + ROMAN[i + 1], d)
-      : blank('Night ' + ROMAN[i + 1], 'Win night ' + ROMAN[i] + ' first'),
-  ).join('');
-  $('lamps').innerHTML = LATE.map((need, i) =>
-    n >= need ? blank(...BOONS[FIRST_LATE + i]).replace('blank', 'have') : blank('Not yet', need + ' across'),
-  ).join('');
-  $('wipe').hidden = !n && prog.open === 1;
-  $('wipe').textContent = 'Start over';
-  wipe = 0;
+  $('nights').innerHTML = NIGHTS.map((d, i) => pick(prog.night === i + 1, i < prog.open, `data-night="${i + 1}" aria-label="Night ${i + 1}"`, ROMAN[i + 1])).join('');
+  $('nightSays').textContent =
+    NIGHTS[prog.night - 1] + (prog.open < NIGHTS.length && prog.night === prog.open ? '. Win it to open night ' + ROMAN[prog.open + 1] : '');
+  const any = prog.kept.some(Boolean);
+  $('kept').innerHTML = KEPT.map((k, i) => pick(prog.carry === i, prog.kept[i], `data-carry="${i}"`, k[0])).join('');
+  $('keptSays').textContent = prog.carry >= 0 ? KEPT[prog.carry][1] : any ? 'Nothing tonight' : 'Each boss leaves one behind';
+  const next = LATE.find((q) => q > n);
+  $('lampsOpen').innerHTML = `<b>${lit} of ${LATE.length} new lanterns</b><span>${lit ? (lampsOn ? 'Hide' : 'Show') : 'The first at ' + LATE[0] + ' across'}</span>`;
+  $('lampsOpen').setAttribute('aria-expanded', lampsOn && lit > 0);
+  $('lamps').hidden = !(lampsOn && lit);
+  $('lamps').innerHTML =
+    LATE.map((q, i) => (n >= q ? `<div><b>${BOONS[FIRST_LATE + i][0]}</b><br><span class="soft">${BOONS[FIRST_LATE + i][1]}</span></div>` : '')).join('') +
+    (next ? `<div class="soft">The next at ${next} across</div>` : '');
+  $('begin').textContent = 'Begin' + (prog.open > 1 ? ' night ' + ROMAN[prog.night] : '');
+  $('begin').classList.toggle('go', !check);
+  $('resumeAct').hidden = !check;
+  if (check) $('resumeAct').textContent = 'Continue from Act ' + ROMAN[Math.ceil(check.wave / 5)];
 }
+$('lampsOpen').addEventListener('click', () => {
+  lampsOn = !lampsOn;
+  drawLake();
+});
 $('lake').addEventListener('click', (e) => {
   const c = e.target.closest('[data-carry]'),
     n = e.target.closest('[data-night]');
@@ -87,24 +85,9 @@ $('lake').addEventListener('click', (e) => {
   drawLake();
   $('lake').querySelector(at).focus();
 });
-$('wipe').addEventListener('click', () => {
-  if (!wipe++) {
-    $('wipe').textContent = 'Erase all the nights? Press again';
-    return;
-  }
-  prog = FRESH();
-  keep();
-  check = null;
-  try {
-    localStorage.removeItem('stillwater.check');
-  } catch (e) {}
-  drawLake();
-});
-$('across').addEventListener('click', () => {
-  initAudio();
-  openLake();
-});
-$('lakeBack').addEventListener('click', closeExtras);
+$('begin').addEventListener('click', begin);
+// the very first time there is nothing to choose, so it simply begins
+$('story').addEventListener('click', () => (prog.across || prog.open > 1 || check ? openLake() : begin()));
 // leaving a night half way still keeps everyone you carried
 function toTitle() {
   roam ? keepWay() : keep();
@@ -133,23 +116,15 @@ function refreshTitle() {
   act = prog.done ? 3 : 0;
   wx = act;
   palTo(act, 1);
-  $('begin').textContent = 'Begin' + (prog.night > 1 ? ' night ' + ROMAN[prog.night] : '');
-  $('across').hidden = !prog.across;
-  $('across').textContent = prog.across + ' of ' + SOULS + ' across';
-  $('wander').textContent = 'Wander' + (way.across ? ', level ' + level() : '');
-  $('resumeAct').hidden = !check;
-  if (check) $('resumeAct').textContent = 'Continue from Act ' + ROMAN[Math.ceil(check.wave / 5)];
+  $('storySub').textContent = prog.done
+    ? 'All four hundred are across'
+    : prog.across
+      ? prog.across + ' of ' + SOULS + ' across' + (check ? ', Act ' + ROMAN[Math.ceil(check.wave / 5)] + ' is waiting' : '')
+      : 'One night, three acts, four hundred people';
+  $('wanderSub').textContent = way.across ? 'Level ' + level() + ', ' + valleyName(way.at) : 'One button, other valleys, things to find';
+  drawLake();
 }
-$('back').addEventListener('click', closeExtras);
 $('skip').addEventListener('click', () => cutSkip());
-const scenePref = () => ($('cuts').textContent = 'Scenes: ' + (cutsOn ? 'on' : 'off'));
-$('cuts').addEventListener('click', () => {
-  cutsOn = !cutsOn;
-  scenePref();
-  try {
-    localStorage.setItem('stillwater.scenes', cutsOn ? '1' : '0');
-  } catch (e) {}
-});
 const fromAct = (e) => {
   e.currentTarget.blur();
   initAudio();
@@ -158,7 +133,6 @@ const fromAct = (e) => {
 };
 $('fromAct').addEventListener('click', fromAct);
 $('resumeAct').addEventListener('click', fromAct);
-scenePref();
 
 /* ───────────── main loop ───────────── */
 const warm = [];
@@ -195,10 +169,12 @@ function frame(now) {
   raw = Math.min(raw, 1 / 30);
   step(raw);
 }
-let night = false;
+let night = false,
+  sky = -1;
 function step(raw) {
   const n = (cut ? cut.s.pal : act) === 1;
   if (n !== night) document.body.classList.toggle('night', (night = n));
+  if (act !== sky) document.body.dataset.sky = sky = act;
   pollPad();
   if (state === 'cut') {
     time += raw;

@@ -7,7 +7,7 @@
     "build": "./build.sh",
     "bots": "node tools/bots.js",
     "bots:way": "node tools/bots-way.js",
-    "test": "node tools/test-progress.js && node tools/test-way.js"
+    "test": "node tools/test-progress.js && node tools/test-way.js && node tools/test-menu.js"
   },
   "dependencies": {
     "@fontsource/hanken-grotesk": "^5.3.1",

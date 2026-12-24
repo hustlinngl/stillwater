@@ -104,6 +104,7 @@ function hud() {
   if (veil > 0) fogOver(ease(veil));
   g.setTransform(UI, 0, 0, UI, 0, 0);
   g.globalAlpha = 1;
+  if (state === 'extras' && page === 'way') weather(); // the weather of the valley you are looking at
   if (state === 'title' || state === 'extras') return;
   weather();
   if (state === 'dawn') return;

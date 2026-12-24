@@ -122,7 +122,7 @@ const { chromium } = require('playwright'),
   );
   await T(
     'leaving goes to the title and keeps the count',
-    "fresh();prog.across=77;toTitle();return state==='title'&&$('across').textContent==='77 of 400 across'&&!$('across').hidden||[state,$('across').textContent]",
+    "fresh();prog.across=77;toTitle();return state==='title'&&$('storySub').textContent.startsWith('77 of 400 across')||[state,$('storySub').textContent]",
   );
   await ev('prog.across=123;prog.kept=[1,1,0];prog.carry=1;prog.open=3;prog.night=2;keep();0');
   await open();

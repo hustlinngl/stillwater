@@ -33,9 +33,12 @@ function press() {
     cutNext();
     return true;
   }
-  if (state === 'title' || state === 'extras') return state === 'title' ? (begin(), true) : false;
+  if (state === 'title' || state === 'extras') {
+    steer(0, 0); // menus answer to their buttons: this only finds the first one
+    return true;
+  }
   if (state === 'over') {
-    if (overT > 1.7) reset();
+    if (overT > 2.6) reset();
     return true;
   }
   if (state === 'pause') {
@@ -53,9 +56,12 @@ function press() {
   return false;
 }
 addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('button') && /^(Enter|Space|Tab)$/.test(e.code)) return;
-  const c = e.code;
-  if (/^(Space|Arrow|Tab)/.test(c)) e.preventDefault();
+  if (e.target.closest && e.target.closest('button') && /^(Enter|Space|Tab)$/.test(e.code)) return e.code === 'Tab' && document.body.classList.add('nav');
+  const c = e.code,
+    menu = state !== 'play' && state !== 'cut' && shown_();
+  if (/^(Space|Arrow)/.test(c) || (c === 'Tab' && !menu)) e.preventDefault();
+  if (menu && c === 'Tab') document.body.classList.add('nav');
+  if (menu && /^Arrow/.test(c)) return steer((c === 'ArrowRight') - (c === 'ArrowLeft'), (c === 'ArrowDown') - (c === 'ArrowUp'));
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (state === 'cut' && (c === 'Escape' || c === 'KeyX')) {
     cutSkip();
@@ -68,6 +74,7 @@ addEventListener('keydown', (e) => {
   }
   if (c === 'KeyM') {
     toggleMute();
+    drawSet();
     return;
   }
   if ((c === 'KeyP' || c === 'Escape') && (state === 'play' || state === 'pause')) {
@@ -98,7 +105,7 @@ addEventListener('pointermove', (e) => {
   M.y = e.clientY;
 });
 addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button,#extras,#lake,#way')) return;
+  if (e.target.closest('button,#extras,#lake,#way,#settings')) return;
   e.preventDefault();
   M.x = e.clientX;
   M.y = e.clientY;
@@ -141,14 +148,6 @@ addEventListener('pointercancel', () => {
 addEventListener('contextmenu', (e) => e.preventDefault());
 $('pauseBtn').addEventListener('click', () => {
   if (state === 'play') setPause(true);
-});
-$('sound').addEventListener('click', (e) => {
-  toggleMute();
-  e.currentTarget.blur();
-});
-$('music').addEventListener('click', (e) => {
-  toggleMusic();
-  e.currentTarget.blur();
 });
 $('moonBtn').addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -197,6 +196,19 @@ function pollPad() {
     return;
   }
   PAD.one = b(0) || b(1) || b(2) || b(3);
+  if (state !== 'play' && state !== 'cut' && shown_()) {
+    // menus: the stick or the cross walks, A presses, B goes back
+    const x = Math.round(PAD.x) || (b(15) ? 1 : 0) - (b(14) ? 1 : 0),
+      y = Math.round(PAD.y) || (b(13) ? 1 : 0) - (b(12) ? 1 : 0),
+      on = document.activeElement;
+    if ((x || y) && !PAD.moved) steer(x, x ? 0 : y);
+    PAD.moved = !!(x || y);
+    if (hit(0)) shown_().contains(on) && on.tagName === 'BUTTON' && document.body.classList.contains('nav') ? on.click() : steer(0, 0);
+    else if (hit(1) && state === 'extras') closeExtras();
+    else if ((hit(1) || hit(9)) && state === 'pause') setPause(false);
+    PAD.was = p.buttons.map((q) => q.pressed);
+    return;
+  }
   if (hit(0) || hit(9)) {
     if (state === 'cut' && hit(9)) cutSkip();
     else if (state !== 'play') press();
@@ -222,19 +234,26 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function show(id) {
-  for (const s of ['title', 'pause', 'over', 'dawn', 'extras', 'lake', 'way']) $(s).classList.toggle('on', s === id);
+  for (const s of ['title', 'pause', 'over', 'dawn', 'extras', 'lake', 'way', 'settings']) $(s).classList.toggle('on', s === id);
+  if (state === 'title' || state === 'extras') page = id;
+  readyScreen(id);
   $('pauseBtn').hidden = $('moonBtn').hidden = state !== 'play';
   if (roam) $('moonBtn').hidden = true; // one button is enough
   $('over').classList.toggle('roam', roam);
   $('skip').hidden = state !== 'cut';
 }
 function setPause(on) {
-  if (on && roam)
-    $('lights').innerHTML = [itemName(way.worn[0]), arms.tap, ...SKILLS.map((s, i) => found(i) && s.name + ' ' + lv[i])]
+  if (on) {
+    drawSet();
+    const told = roam
+      ? [itemName(way.worn[0]), ...SKILLS.map((s, i) => found(i) && s.name + ' ' + lv[i])]
+      : BOONS.map((b, i) => bn[i] && b[0] + ' ' + (ROMAN[bn[i]] || bn[i]));
+    $('pSub').textContent = roam ? waveS : 'Night ' + ROMAN[run.night] + ', ' + waveS.toLowerCase();
+    $('lights').innerHTML = told
       .filter(Boolean)
       .map((t) => '<span>' + t + '</span>')
       .join('');
-  else if (on) $('lights').innerHTML = BOONS.map((b, i) => (bn[i] ? '<span>' + b[0] + ' ' + (ROMAN[bn[i]] || bn[i]) + '</span>' : '')).join('');
+  }
   state = on ? 'pause' : 'play';
   show(on ? 'pause' : '');
   if (ac) {

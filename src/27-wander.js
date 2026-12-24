@@ -111,18 +111,18 @@ const WEAR = [
 ];
 const KINDS = ARMS.concat(WEAR);
 const slotOf = (k) => (k < ARMS.length ? 0 : k - ARMS.length + 1);
-// small gifts: what they add at their weakest and strongest, and how to say it
+// small gifts: what they add at their weakest and strongest
 const GIFTS = [
-  ['reach', 0.03, 0.14, (v) => 'Leaps ' + pc(v) + ' farther'],
-  ['draw', 0.03, 0.12, (v) => 'Sheathes ' + pc(v) + ' faster'],
-  ['turn', 0.01, 0.05, (v) => 'Blows can be turned ' + v.toFixed(2) + ' s sooner'],
-  ['moon', 0.08, 0.35, (v) => 'The moon fills ' + pc(v) + ' faster'],
-  ['lotus', 0.08, 0.35, (v) => 'Lotuses return ' + pc(v) + ' faster'],
-  ['still', 0.2, 0.9, (v) => 'Time stays stopped ' + v.toFixed(1) + ' s longer'],
-  ['edge', 0.03, 0.14, (v) => 'Edge ' + pc(v) + ' keener'],
-  ['luck', 0.05, 0.3, (v) => 'Finds come from ' + pc(v) + ' deeper'],
-  ['learn', 0.05, 0.25, (v) => 'Skills grow ' + pc(v) + ' faster'],
-].concat(SKILLS.map((s, i) => ['sk' + i, 1, 3.4, (v) => s.name + ' +' + Math.floor(v)]));
+  ['reach', 0.03, 0.14],
+  ['draw', 0.03, 0.12],
+  ['turn', 0.01, 0.05],
+  ['moon', 0.08, 0.35],
+  ['lotus', 0.08, 0.35],
+  ['still', 0.2, 0.9],
+  ['edge', 0.03, 0.14],
+  ['luck', 0.05, 0.3],
+  ['learn', 0.05, 0.25],
+].concat(SKILLS.map((s, i) => ['sk' + i, 1, 3.4]));
 const pc = (v) => Math.round(v * 100) + '%';
 // things with a name of their own, only from far down. each one bends a rule
 const NAMED = [
@@ -245,11 +245,48 @@ const mainOf = (it) =>
   [edgeOf(it), Math.min(0.3, (0.03 + 0.025 * it.d + 0.004 * it.l) * lift(it)), 1 + (it.d > 2) + (it.l > 7) + (wakes(it) > 2), (0.08 + 0.04 * it.d + 0.008 * it.l) * lift(it)][
     slotOf(it.k)
   ];
-const mainWords = (it) => {
-  const v = mainOf(it);
-  return ['Edge ' + Math.round(v * 10), 'Sheathes ' + pc(v) + ' faster', v + (v > 1 ? ' more lives' : ' more life'), 'Skills grow ' + pc(v) + ' faster'][slotOf(it.k)];
+// every number a thing can carry, named the same way everywhere
+const STATS = {
+  main: ['Edge', (v) => String(Math.round(v * 10))],
+  life: ['Lives', (v) => '+' + v],
+  draw: ['Sheathing speed', (v) => '+' + pc(v)],
+  learn: ['Skill growth', (v) => '+' + pc(v)],
+  reach: ['Reach', (v) => '+' + pc(v)],
+  edge: ['Edge bonus', (v) => '+' + pc(v)],
+  turn: ['Turning blows', (v) => '+' + v.toFixed(2) + ' s'],
+  moon: ['Moon filling', (v) => '+' + pc(v)],
+  lotus: ['Lotus regrowth', (v) => '+' + pc(v)],
+  still: ['Stopped time', (v) => '+' + v.toFixed(1) + ' s'],
+  luck: ['Depth of finds', (v) => '+' + pc(v)],
 };
-const mainShort = (it) => mainWords(it).replace(/[^\d%]/g, ''); // just the number
+SKILLS.forEach((s, i) => (STATS['sk' + i] = [s.name + ' skill', (v) => '+' + v]));
+const MAINS = ['main', 'draw', 'life', 'learn'];
+const mainWords = (it) => {
+  const [name, say] = STATS[MAINS[slotOf(it.k)]];
+  return name + ' ' + say(mainOf(it));
+};
+function sums(it) {
+  const o = { [MAINS[slotOf(it.k)]]: mainOf(it) };
+  for (const g of it.a) {
+    const k = GIFTS[g[0]][0],
+      v = gift(it, g);
+    o[k] = (o[k] || 0) + (g[0] >= 9 ? Math.floor(v) : v);
+  }
+  return o;
+}
+// name, value, how much more or less than the other thing, and which way that goes
+function compare(it, old) {
+  const a = sums(it),
+    b = old ? sums(old) : {};
+  return Object.keys(STATS)
+    .filter((k) => a[k] || b[k])
+    .map((k) => {
+      const [name, say] = STATS[k],
+        d = (a[k] || 0) - (b[k] || 0),
+        less = say(Math.abs(d)).replace('+', '');
+      return [name, a[k] ? say(a[k]) : '–', old && /[1-9]/.test(less) ? (d < 0 ? '−' : '+') + less : '', Math.sign(d)];
+    });
+}
 const itemName = (it) => (it.u >= 0 ? NAMED[it.u][1] : DEPTH[it.d][0] + ' ' + KINDS[it.k].name.toLowerCase()) + ['', ' II', ' III', ' IV'][wakes(it)];
 // one number to sort by
 const might = (it) => mainOf(it) * [10, 60, 4, 40][slotOf(it.k)] * (1 + 0.1 * it.a.length) + (it.u >= 0 ? 6 : 0) + it.d;

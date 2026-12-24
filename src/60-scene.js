@@ -110,15 +110,17 @@ function drawHero3(dt) {
   const a = hero3,
     dash = P.dash >= 0,
     HP = POSE.hero,
-    low = state === 'title' || state === 'extras';
+    low = state === 'title' || state === 'extras',
+    dressed = low && page === 'way'; // turned towards you, weapon in hand
   let want = heroYaw;
-  if (low) want = 2.7;
+  if (low) want = dressed ? 0.42 + Math.sin(time * 0.4) * 0.3 : 2.7;
   else if (dash || P.after > 0) want = Math.atan2(P.dx, P.dy);
   else if ((roam || !M.touch) && Math.hypot(M.wx - P.x, M.wy - P.y) > 20 && !P.dead) want = Math.atan2(M.wx - P.x, M.wy - P.y);
-  heroYaw = low ? want : angTo(heroYaw, want, damp(dash ? 40 : 8, dt));
+  heroYaw = angTo(heroYaw, want, damp(dash ? 40 : low ? 3.4 : 8, dt));
   let p = HP.idle,
     k = 11;
-  if (P.dead || P.recoil > 0) {
+  if (dressed) k = 6;
+  else if (P.dead || P.recoil > 0) {
     p = HP.hurt;
     k = 26;
   } else if (dash) {
@@ -137,7 +139,7 @@ function drawHero3(dt) {
   } else if (!P.drawn) p = HP.calm;
   a.pose(p, damp(k, dt));
   // the blade shortens into its scabbard
-  const out = P.drawn || dash ? 1 - clamp(P.sheath, 0, 1) * 0.9 : 0;
+  const out = P.drawn || dash || dressed ? 1 - clamp(P.sheath, 0, 1) * 0.9 : 0;
   a.b.wep.scale.set(out > 0.05 ? 1 : 0.001, out > 0.05 ? 1 : 0.001, Math.max(0.001, out));
   a.b.x2.scale.copy(a.b.wep.scale);
   a.b.x2.rotation.copy(a.b.wep.rotation); // twin blades: the other hand does the same
@@ -156,7 +158,8 @@ function drawHero3(dt) {
   a.group.visible = sk < 118;
   a.u.uFl.value.set(0.88, 0.165, 0.184, P.flash * 0.7);
   // untouchable: the whole figure lights up
-  a.u.uGl.value.set(1, 1, 1, dash && P.safe ? 1 : 0);
+  view.shine = Math.max(0, view.shine - dt * 1.4);
+  a.u.uGl.value.set(1, 1, 1, dash && P.safe ? 1 : view.shine);
   a.b.chest.getWorldPosition(neck);
   neck.y += 30;
   neck.x -= Math.sin(heroYaw) * 4;
@@ -492,10 +495,14 @@ function camGame(dt) {
     cx = cam.x + cam.sx + (Math.sin(time * 71) + Math.sin(time * 47)) * j,
     cy = cam.y + cam.sy + (Math.sin(time * 63 + 2) + Math.sin(time * 53)) * j,
     q = view.title * view.title * (3 - 2 * view.title),
-    tall = H > W * 1.05,
-    // the title: one small figure, one great sun, and a lot of nothing
-    X = tall ? [0, 30, 1080] : [0, 26, 640],
-    Y = tall ? [0, 106, 0] : [H / DPR < 520 ? -105 : 0, 104, 0]; // on a short screen the traveller steps aside for the menu
+    // the menus: one figure, one great sun, and a lot of nothing. the camera glides from page to page
+    to = posed(),
+    glide = view.at && low && calmMotion === 1 ? damp(2.8, dt) : 1;
+  if (low) view.at = to.map((v, i) => (view.at ? lerp(view.at[i], v, glide) : v));
+  else if (view.title < 0.02) view.at = null;
+  const at = view.at || to,
+    X = [0, at[1], at[0]],
+    Y = [0, at[3], 0];
   cam3.fov = 30;
   cam3.aspect = W / H;
   cam3.position.set(
@@ -506,6 +513,9 @@ function camGame(dt) {
   cam3.up.set(0, 1, 0);
   cam3.lookAt(lerp(cx, Y[0], q), lerp(30, Y[1], q), lerp(cy, Y[2], q));
   cam3.updateProjectionMatrix();
+  // the whole picture slides aside for the words, so the gate stays square
+  cam3.projectionMatrix.elements[8] -= at[2] * q;
+  cam3.projectionMatrixInverse.copy(cam3.projectionMatrix).invert();
   cam3.updateMatrixWorld();
   GU.uFog.value.set(lerp(D * 1.04, 420, q), lerp(D * 2.3, 2300, q));
   // roofs belong to the horizon: gone from above, and everything steps back when the world goes white

@@ -1,6 +1,6 @@
 # Stillwater audit
 
-**Right now:** 24 December 2026. The new mode, Wander, is built and checked, and waits for the owner to try it before it goes online. The public page still has the version without it. 42 problems found so far, 42 fixed.
+**Right now:** 24 December 2026. The new menus and Wander are online at https://hustlinngl.github.io/stillwater/. 49 problems found so far, 49 fixed.
 
 This file always describes the latest version of the game.
 
@@ -20,6 +20,8 @@ This file always describes the latest version of the game.
 | Balance of the story, everything unlocked: 627 nights | Nonstop leaping wins 4%, careful play wins 93% |
 | Progress: 35 checks, one for every promise it makes | All pass, including damaged and older saves |
 | Wander: 49 checks, one for every promise it makes | All pass, including damaged saves and the story afterwards |
+| Menus: every button can be reached at nine screen sizes, and from the arrow keys alone | All 29 checks pass |
+| Menus, look: desktop, phone upright, phone sideways, all four weathers but dawn | Clean after 7 fixes |
 | Wander, one button only: space bar, touch, gamepad | All work from the title on. The gamepad was simulated |
 | Wander, speed: 17 enemies in valley 12 with the strongest things | 0.6 ms of script per frame, out of 16.7 available |
 | Wander, look: the six weapons, seven bosses, a find at three depths, the page, on desktop and phone | Clean after 4 fixes |
@@ -95,6 +97,18 @@ This file always describes the latest version of the game.
 | 40 | Phone: the boss's bar ran under the pause button, in the story too | Small | Fixed |
 | 41 | Names were hard to read over the moon pool | Small | Fixed: a little mist behind them |
 | 42 | The bow was weaker than the other weapons further on | Medium | Fixed |
+
+### The menus
+
+| # | Problem | How bad | Status |
+| --- | --- | --- | --- |
+| 43 | The title was five equal links in a row, across the traveller's legs. Nothing said there are two ways to play | Serious | Fixed: Story and Wander, each with one line about where you are |
+| 44 | Wander changed how the traveller looks, but its menu hid them behind fog | Serious | Fixed: they stand in the menu wearing what you wear, in the weather of the valley you chose |
+| 45 | The story page was a long scroll of boxes, many saying "Not yet" | Medium | Fixed: nights, keepsakes and lanterns fit one screen |
+| 46 | Sound, music and the controls could only be found by pausing a fight | Medium | Fixed: a Settings page |
+| 47 | Menus could not be walked with the arrows or a gamepad, and Tab did nothing on the title | Medium | Fixed |
+| 48 | A hurried press could skip the results after drowning | Small | Fixed: the button waits a moment |
+| 49 | Gear was described in sentences that were hard to compare, and "Moon" meant two things | Medium | Fixed: names and numbers, with what you gain or lose beside them |
 
 ## Wander
 

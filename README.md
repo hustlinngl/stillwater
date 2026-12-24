@@ -27,6 +27,7 @@ A fast sword game on still water. Nothing you cut falls until you put the sword 
 | `src/60-scene.js` | the fight on screen |
 | `src/65-script.js` | cutscenes as data: one line per shot |
 | `src/70-cut.js` | plays the cutscenes |
+| `src/84-menu.js` | menus: where the camera stands on each page, arrow keys, settings |
 | `src/82-find.js`, `src/85-way.js` | Wander on screen: the way down, the bag and skills page |
 | `src/80-hud.js`, `src/90-main.js`, `src/index.html` | interface, menus, main loop |
 
@@ -45,7 +46,7 @@ The one colour rule: white is the player, red is danger. Nothing harmless is all
 
 Everyone you cut down is carried across, and the count of four hundred is kept between nights. It brings eight more lanterns, a keepsake from each boss, five nights and a last ending. The save lives in the browser under `stillwater.progress`.
 
-`npm test` checks every part of it and of Wander, including damaged and older saves.
+`npm test` checks every part of it, of Wander and of the menus, including damaged and older saves.
 
 ## Wander
 

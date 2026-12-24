@@ -38,7 +38,7 @@ function wayTip(need) {
 
 /* the way down */
 const WATER = ['#d5dee2', '#9dbcc9', '#4b7fa0', '#2c4478', '#2a1f4c', '#0c0b14', '#000000'].map((c) => col(c));
-const GLOW = ['#7d8c95', '#2f7f9c', '#bcd8ff', '#d6b6ff', '#ffcf73', '#ffffff'];
+const GLOW = ['#3d4b54', '#c4ecf7', '#bcd8ff', '#d6b6ff', '#ffcf73', '#ffffff'];
 const MOTES = pool(54, (i) => ({ x: hash(i * 3.1), y: hash(i * 7.7), s: 0.6 + hash(i * 1.3) * 1.6 }));
 const _w = new THREE.Color();
 const css = (c, a = 1) => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`;
@@ -144,7 +144,7 @@ function drawFind() {
   const R = (120 + it.d * 70) * (0.7 + 0.3 * ease(u)) * (1 + Math.sin(time * 1.8) * 0.02),
     halo = g.createRadialGradient(cx, D.y, 0, cx, D.y, R);
   _w.set(glow);
-  halo.addColorStop(0, css(_w, 0.16 + it.d * 0.09));
+  halo.addColorStop(0, css(_w, Math.min(0.46, 0.14 + it.d * 0.09)));
   halo.addColorStop(1, css(_w, 0));
   g.globalAlpha = D.a;
   g.fillStyle = halo;
@@ -162,15 +162,30 @@ function drawFind() {
   icon(it.k, cx, D.y, big, D.ink, 1.3);
   const in_ = ease((D.t - 0.18) * 3);
   let y = D.y + (small ? 84 : 116);
-  y = say(itemName(it), y, small ? 28 : 42, 600, in_) - (small ? 4 : 8);
-  y = say(DEPTH[it.d][0] + (it.u >= 0 ? ' ' + KINDS[it.k].name.toLowerCase() : '') + ', from ' + valleyName(it.l), y, small ? 15 : 17, 600, in_, glow) + (small ? 6 : 12);
-  const body = small ? 16 : 19,
+  y = say(itemName(it), y, small ? 30 : 50, 600, in_) - (small ? 4 : 8);
+  y = say(DEPTH[it.d][0] + (it.u >= 0 ? ' ' + KINDS[it.k].name.toLowerCase() : '') + ', from ' + valleyName(it.l), y, small ? 15 : 20, 600, in_, glow) + (small ? 6 : 12);
+  const body = small ? 16 : 22,
     late = ease((D.t - 0.4) * 3);
   if (it.k < ARMS.length) y = say(ARMS[it.k].tap, y, body, 600, late) + 2;
   if (it.u >= 0) y = say(NAMED[it.u][2], y, body, 600, late) + 2;
-  const old = way.worn[slotOf(it.k)];
-  y = say(mainWords(it) + (!D.worn && old && old !== it ? ', yours ' + mainShort(old) : ''), y, body, 500, late);
-  for (const f of it.a) y = say(GIFTS[f[0]][3](gift(it, f)), y, body, 400, late * 0.85);
+  const old = way.worn[slotOf(it.k)],
+    wide = Math.min(small ? 330 : 400, UW - 60);
+  y += small ? 4 : 8;
+  for (const [name, v, more, up] of compare(it, D.worn || old === it ? null : old)) {
+    // name on the left, number on the right, and what changes beside it
+    g.globalAlpha = late * D.a;
+    g.fillStyle = D.ink;
+    g.textAlign = 'left';
+    g.font = '400 ' + body + 'px ' + SANS;
+    g.fillText(name, cx - wide / 2, y);
+    g.textAlign = 'right';
+    g.font = '600 ' + body + 'px ' + SANS;
+    g.fillText(v, cx + wide / 2 - (old && !D.worn ? body * 4.3 : 0), y);
+    g.fillStyle = up < 0 ? (D.ink === INK ? '#b81f24' : '#ff9d99') : D.ink;
+    g.fillText(more, cx + wide / 2, y);
+    y += body * 1.36;
+  }
+  g.textAlign = 'center';
   const by = UH - (small ? 54 : 74) - safe.b;
   if (D.worn) say(D.leave > 0 ? 'Worn' : 'You put it on. ' + (M.touch ? 'Tap' : 'Press') + ' to go on', by, body, 600, late);
   else {

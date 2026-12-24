@@ -204,6 +204,9 @@ const taiko = (v, at, bus) => {
   tone(210, 'triangle', 0.07, v * 0.35, 90, 0, at, bus);
 };
 const S = {
+  tick() {
+    pluck(note(9), 0.028);
+  },
   dash() {
     noise(0.2, 900, 3800, 1.1, 0.2);
   },
@@ -378,21 +381,18 @@ function music() {
   hissG.gain.setTargetAtTime(P.sheath > 0 && play ? Math.min(0.07, 0.03 + 0.04 * P.sheath) : 0, now, hold ? 0.005 : 0.02);
   hissF.frequency.setTargetAtTime(1000 + 1700 * Math.min(1, P.sheath), now, 0.02);
 }
-function audioPrefs(save) {
-  $('sound').textContent = 'Sound: ' + (muted ? 'off' : 'on');
-  $('music').textContent = 'Music: ' + (musicOn ? 'on' : 'off');
-  if (save)
-    try {
-      localStorage.setItem('stillwater.muted', muted ? '1' : '0');
-      localStorage.setItem('stillwater.music', musicOn ? '1' : '0');
-    } catch (e) {}
+function audioPrefs() {
+  try {
+    localStorage.setItem('stillwater.muted', muted ? '1' : '0');
+    localStorage.setItem('stillwater.music', musicOn ? '1' : '0');
+  } catch (e) {}
 }
 function toggleMusic() {
   musicOn = !musicOn; // music() fades the bus
-  audioPrefs(true);
+  audioPrefs();
 }
 function toggleMute() {
   muted = !muted;
-  audioPrefs(true);
+  audioPrefs();
   if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.8, ac.currentTime, 0.02);
 }

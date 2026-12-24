@@ -535,7 +535,7 @@ lensScene.add(lens3);
 
 /* ── cameras ── */
 const cam3 = new THREE.PerspectiveCamera(30, 1, 12, 14000);
-const view = { pitch: 42, zoom: 1.2, title: 1, pool: 0, pads: 1 };
+const view = { pitch: 42, zoom: 1.2, title: 1, pool: 0, pads: 1, shine: 0, at: null };
 let glQ = 1,
   glTop = 1; // the best quality this machine has shown it can hold
 function resize() {

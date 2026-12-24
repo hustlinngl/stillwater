@@ -306,7 +306,6 @@ try {
   muted = localStorage.getItem('stillwater.muted') === '1';
   musicOn = localStorage.getItem('stillwater.music') !== '0';
 } catch (e) {}
-audioPrefs();
 
 // the open lotuses you can leap through: x, y. kept clear of the torii and the centre
 const LOTUS = [

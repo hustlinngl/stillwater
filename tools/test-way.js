@@ -83,7 +83,7 @@ const { chromium } = require('playwright'),
   await T('the sea does not end', "way=NEWWAY();return valleyName(12)==='Open sea'&&valleyName(30)==='Open sea 19'&&!!lordOf(400).name");
   // the story is untouched
   await T('the story plays by its own rules afterwards', "fresh(()=>{way.worn[0]=makeItem(9,5,5);way.xp=[900,900,900,900,900]});roam=false;prog=FRESH();reset();return P.max===4&&grow.reach===1&&grow.edge===1&&!arms.ring&&Object.keys(ps).length===0&&bn.every(v=>!v)&&wave===1||[P.max,grow,wave]");
-  await T('leaving Wander for the title and back', "fresh();teach(1);toTitle();const a=state==='title'&&!roam&&$('wander').textContent.startsWith('Wander, level');openWay();return a&&roam&&$('way').classList.contains('on')&&$('wGo').textContent==='Go to Reedmouth'||[a,roam]");
+  await T('leaving Wander for the title and back', "fresh();teach(1);toTitle();const a=state==='title'&&!roam&&$('wanderSub').textContent.startsWith('Level ');openWay();return a&&roam&&$('way').classList.contains('on')&&$('wGo').textContent==='Go to Reedmouth'||[a,roam]");
   // saving
   await ev("fresh();way.across=77;way.xp=[5,60,7,8,9];way.far=4;way.at=3;way.worn[1]=makeItem(3,6,4);way.bag=[makeItem(2,4,2),makeItem(2,8,5)];way.tide=.4;window.was_=JSON.stringify(way);localStorage.setItem('was',was_);keepWay();0");
   await open();
